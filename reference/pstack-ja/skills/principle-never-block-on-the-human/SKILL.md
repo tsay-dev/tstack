@@ -1,6 +1,6 @@
 ---
 name: principle-never-block-on-the-human
-description: "可逆な作業について 'should I do X?' と尋ねたくなったときに適用する。"
+description: "可逆な作業について 「X をすべきですか？」と尋ねたくなったときに適用する。"
 disable-model-invocation: true
 ---
 
