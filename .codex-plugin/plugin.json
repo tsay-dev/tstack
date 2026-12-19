@@ -1,7 +1,7 @@
 {
   "name": "tstack",
-  "version": "0.1.0",
-  "description": "開発作業に dev-mode の判断基準を適用し、不具合修正、既存プロジェクトの移行、振り返りを支援します。",
+  "version": "0.2.0",
+  "description": "調査・設計から実装、並列作業、レビュー、検証、PR と CI 対応までを dev-mode で進めます。",
   "author": {
     "name": "tsay-dev"
   },
@@ -9,6 +9,6 @@
   "skills": "./skills/dev-mode",
   "interface": {
     "displayName": "Tstack",
-    "shortDescription": "dev-mode で不具合修正、プロジェクト移行、作業の振り返りを進めます。"
+    "shortDescription": "dev-mode で調査・設計から実装、検証、PR 対応まで進めます。"
   }
 }

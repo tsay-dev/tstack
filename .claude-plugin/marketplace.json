@@ -10,7 +10,7 @@
     {
       "name": "tstack",
       "source": "./",
-      "description": "dev-mode で不具合修正、プロジェクト移行、作業の振り返りを進めます。"
+      "description": "調査・設計から実装、並列作業、レビュー、検証、PR と CI 対応までを dev-mode で進めます。"
     }
   ]
 }

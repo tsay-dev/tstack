@@ -15,6 +15,9 @@ def build(output, target):
         entry = entry.replace("disable-model-invocation: true\n", "", 1)
     if target == "codex":
         files["dev-mode/agents/openai.yaml"] = (mode / "agents/openai.yaml").read_bytes()
+    if target in ("codex", "claude-code"):
+        worker = "tstack-worker.toml" if target == "codex" else "tstack-worker.md"
+        files[f"dev-mode/agents/{worker}"] = (skills.parent / "agents" / worker).read_bytes()
 
     for name in sorted(set(re.findall(r"\]\(\.\./([a-z0-9-]+)/SKILL\.md\)", entry))):
         source = skills / name
@@ -38,8 +41,8 @@ def build(output, target):
 
     if target == "cowork":
         files = {f"skills/{name}": content for name, content in files.items()}
-        manifest = ".claude-plugin/plugin.json"
-        files[manifest] = (skills.parent / manifest).read_bytes()
+        for path in (".claude-plugin/plugin.json", "agents/tstack-worker.md"):
+            files[path] = (skills.parent / path).read_bytes()
 
     with ZipFile(output, "w") as archive:
         for name, content in sorted(files.items()):
