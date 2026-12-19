@@ -2,6 +2,7 @@
 name: principle-make-operations-idempotent
 description: 副作用の重複、再試行、部分的な失敗、中断からの復旧を設計するときに使う。
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # Make Operations Idempotent

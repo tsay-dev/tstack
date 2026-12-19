@@ -2,6 +2,7 @@
 name: principle-fix-root-causes
 description: 不具合の調査や修正で、異常な状態が生じた原因と、正当な状態の処理漏れを切り分ける。
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # Fix Root Causes

@@ -2,6 +2,7 @@
 name: principle-model-the-domain
 description: 状態、型、分岐を設計するときに、データ構造で守れるルールを見つける。
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # Model the Domain

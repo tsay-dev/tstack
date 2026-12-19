@@ -2,6 +2,7 @@
 name: principle-migrate-callers-then-delete-legacy-apis
 description: API、データ形式、旧実装の移行や廃止で、互換性を維持すべき範囲と終了条件を決める。
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # Migrate Callers Then Delete Legacy APIs

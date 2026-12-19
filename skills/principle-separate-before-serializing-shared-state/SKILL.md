@@ -2,6 +2,7 @@
 name: principle-separate-before-serializing-shared-state
 description: 並行する処理が同じ更新先を共有するときに、分離と排他制御を選ぶ。
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # Separate Before Serializing Shared State
