@@ -2,6 +2,7 @@
 name: principle-boundary-discipline
 description: 外部入力、権限、永続化、フレームワークとの接続を設計するときに、保証が成立する範囲を決める。
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # Boundary Discipline

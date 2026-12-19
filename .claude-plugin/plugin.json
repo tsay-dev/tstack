@@ -1,0 +1,9 @@
+{
+  "name": "tstack",
+  "version": "0.1.0",
+  "description": "開発作業に dev-mode の判断基準を適用し、不具合修正、既存プロジェクトの移行、振り返りを支援します。",
+  "author": {
+    "name": "tsay-dev"
+  },
+  "repository": "https://github.com/tsay-dev/tstack"
+}

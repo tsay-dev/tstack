@@ -2,6 +2,7 @@
 name: principle-explain-the-number
 description: 性能の計測、比較、改善率の報告で、測った差が判断の根拠になるかを確かめる。
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # Explain the Number

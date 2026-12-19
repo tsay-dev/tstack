@@ -1,0 +1,16 @@
+{
+  "name": "tstack",
+  "metadata": {
+    "description": "個人用の開発プラグイン Tstack を配布します。"
+  },
+  "owner": {
+    "name": "tsay-dev"
+  },
+  "plugins": [
+    {
+      "name": "tstack",
+      "source": "./",
+      "description": "dev-mode で不具合修正、プロジェクト移行、作業の振り返りを進めます。"
+    }
+  ]
+}

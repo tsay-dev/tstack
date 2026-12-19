@@ -2,6 +2,7 @@
 name: no-prose
 description: プロジェクトのエージェント向け指示を監査・整理する。重複を除き、検証可能なルールを仕組みに移し、現在有効な制約を必要なときに発見できるようにする。
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # No Prose
