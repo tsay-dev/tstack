@@ -1,6 +1,6 @@
 ---
 name: dev-mode
-description: 開発の調査・設計から機能実装、不具合修正、レビュー、検証、PR 作成、CI 対応まで、依頼された範囲を遂行する。ユーザーが dev-mode を明示的に起動したときに使う。
+description: 開発の調査・設計、機能実装、不具合修正、レビュー、検証、PR 作成、CI 対応、Playbook や Skill の作成、仕様書などの技術文書の執筆を依頼された範囲で行う。ユーザーが dev-mode を明示的に起動したときに使う。
 disable-model-invocation: true
 ---
 
@@ -59,6 +59,8 @@ disable-model-invocation: true
 コードコメントは原則書かない。命名、型、構造で意図を示し、制約は可能な限り型、テスト、実行時の検証で保証する。変更範囲で残す例外は法的表示、公開 API の契約、必要なツール指示、変更できない外部仕様の非自明な制約、コードで表せない制約の根拠への参照に限る。制約や抑制指示は根拠と影響を調べて扱う。
 
 ### Documentation
+
+仕様書、README、手順書、設計文書、PR 本文、コミットメッセージの執筆やレビューには [Technical Writing](../technical-writing/SKILL.md) を使う。文書化だけの依頼では、仕様や実装を変更しない。
 
 現在の実装はコードと設定、稼働状態は実行環境、期待動作は合意した要求・契約・受け入れテストで確認する。食い違いは原因を調べる。再生成できる説明は必要時に生成し、プロジェクトで管理が必要な文書は規約に従う。
 
@@ -143,6 +145,8 @@ API やデータ形式の移行、互換処理の導入・廃止、旧実装の�
 
 - [Investigation](playbooks/investigation.md) — 仕組み、原因、影響範囲を調べる。
 - [Design & Plan](playbooks/design-and-plan.md) — 要件を整理し、設計や段階的な実装計画を決める。
+- [Authoring a Playbook](playbooks/authoring-a-playbook.md) — タスクの開始から完了までの手順を Playbook として作成・更新する。
+- [Authoring a Skill](playbooks/authoring-a-skill.md) — 単独で呼び出す操作や複数の手順で再利用する操作を Skill として作成・更新する。
 - [Prototype](playbooks/prototype.md) — 試作や実験で選択肢を比較する。
 - [Feature](playbooks/feature.md) — 新規開発、機能追加、意図した仕様変更を行う。
 - [Bug Fix](playbooks/bug-fix.md) — 期待から外れた振る舞いを修正する。
