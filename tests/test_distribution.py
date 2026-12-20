@@ -25,6 +25,9 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(version("claude"), version("codex"))
 
     def test_packages(self):
+        guide = "references/technical-writing/guide.md"
+        source = (ROOT / "skills/technical-writing/SKILL.md").read_text(encoding="utf-8")
+        guide_body = source.split("---\n", 2)[2].lstrip()
         workers = {
             "claude": None,
             "claude-code": "dev-mode/agents/tstack-worker.md",
@@ -42,6 +45,8 @@ class DistributionTests(unittest.TestCase):
                 with ZipFile(output) as archive:
                     names = archive.namelist()
                     self.assertEqual([p for p in names if p.endswith("/SKILL.md")], [f"{mode}/SKILL.md"])
+                    self.assertIn(f"]({guide})", archive.read(f"{mode}/SKILL.md").decode("utf-8"))
+                    self.assertEqual(archive.read(f"{mode}/{guide}").decode("utf-8"), guide_body)
                     for path in (MODE / "playbooks").glob("*.md"):
                         self.assertEqual(archive.read(f"{mode}/playbooks/{path.name}"), path.read_bytes())
                     self.assertEqual([p for p in names if "tstack-worker." in p], [worker] if worker else [])
