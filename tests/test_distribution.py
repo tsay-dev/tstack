@@ -17,6 +17,14 @@ class DistributionTests(unittest.TestCase):
         routes = re.findall(r"\]\((playbooks/[^)]+\.md)\)", (MODE / "SKILL.md").read_text(encoding="utf-8"))
         self.assertCountEqual(routes, [f"playbooks/{p.name}" for p in (MODE / "playbooks").glob("*.md")])
 
+    def test_verification_links_to_test_delegation(self):
+        playbooks = MODE / "playbooks"
+        review = (playbooks / "review-and-verification.md").read_text(encoding="utf-8")
+        parallel = (playbooks / "parallel-work.md").read_text(encoding="utf-8")
+        section = "テストとビルドの委任"
+        self.assertIn(f"](parallel-work.md#{section})", review)
+        self.assertIn(f"## {section}", parallel.splitlines())
+
     def test_plugin_versions_match(self):
         def version(plugin):
             path = ROOT / f".{plugin}-plugin/plugin.json"
