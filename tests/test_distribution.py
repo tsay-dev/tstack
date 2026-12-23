@@ -22,6 +22,8 @@ class DistributionTests(unittest.TestCase):
         entry = (MODE / "SKILL.md").read_text(encoding="utf-8")
         review = (playbooks / "review-and-verification.md").read_text(encoding="utf-8")
         parallel = (playbooks / "parallel-work.md").read_text(encoding="utf-8")
+        self.assertIn("](review-and-verification.md#経路の洗い出し)", parallel)
+        self.assertIn("## 経路の洗い出し", review.splitlines())
         measurement = "親が受け取る出力量の計測"
         self.assertIn(f"](playbooks/parallel-work.md#{measurement})", entry)
         for section in ("検証コマンドの委任", measurement):
