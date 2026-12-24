@@ -39,9 +39,15 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(version("claude"), version("codex"))
 
     def test_packages(self):
-        guide = "references/technical-writing/guide.md"
-        source = (ROOT / "skills/technical-writing/SKILL.md").read_text(encoding="utf-8")
-        guide_body = source.split("---\n", 2)[2].lstrip()
+        entry = (MODE / "SKILL.md").read_text(encoding="utf-8")
+        linked = set(re.findall(r"\]\(\.\./([a-z0-9-]+)/SKILL\.md\)", entry))
+        required = {"technical-writing", "no-prose", "principle-fix-root-causes",
+                    "principle-model-the-domain", "principle-boundary-discipline",
+                    "principle-explain-the-number", "principle-make-operations-idempotent",
+                    "principle-migrate-callers-then-delete-legacy-apis",
+                    "principle-separate-before-serializing-shared-state"}
+        self.assertLessEqual(required, linked)
+        guides = [ROOT / "skills" / name / "SKILL.md" for name in sorted(linked)]
         workers = {
             "claude": None,
             "claude-code": "dev-mode/agents/tstack-worker.md",
@@ -59,8 +65,15 @@ class DistributionTests(unittest.TestCase):
                 with ZipFile(output) as archive:
                     names = archive.namelist()
                     self.assertEqual([p for p in names if p.endswith("/SKILL.md")], [f"{mode}/SKILL.md"])
-                    self.assertIn(f"]({guide})", archive.read(f"{mode}/SKILL.md").decode("utf-8"))
-                    self.assertEqual(archive.read(f"{mode}/{guide}").decode("utf-8"), guide_body)
+                    for source in guides:
+                        prefix = f"references/{source.parent.name}"
+                        guide = f"{prefix}/guide.md"
+                        body = source.read_bytes().split(b"---\n", 2)[2].lstrip()
+                        self.assertIn(f"]({guide})", archive.read(f"{mode}/SKILL.md").decode("utf-8"))
+                        self.assertEqual(archive.read(f"{mode}/{guide}"), body)
+                        for ref in source.parent.glob("references/**/*.md"):
+                            name = ref.relative_to(source.parent).as_posix()
+                            self.assertEqual(archive.read(f"{mode}/{prefix}/{name}"), ref.read_bytes())
                     for path in (MODE / "playbooks").glob("*.md"):
                         self.assertEqual(archive.read(f"{mode}/playbooks/{path.name}"), path.read_bytes())
                     self.assertEqual([p for p in names if "tstack-worker." in p], [worker] if worker else [])
