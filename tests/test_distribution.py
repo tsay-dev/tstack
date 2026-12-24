@@ -13,6 +13,25 @@ MODE = ROOT / "skills/dev-mode"
 
 
 class DistributionTests(unittest.TestCase):
+    def test_grill_me_exposes_only_the_interview_entry_point(self):
+        manifest = json.loads((ROOT / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
+        paths = manifest["skills"]
+        self.assertIn("./skills/dev-mode", paths)
+        self.assertIn("./skills/grill-me", paths)
+        self.assertNotIn("./skills/grilling", paths)
+
+        entry = ROOT / "skills/grill-me"
+        helper = ROOT / "skills/grilling"
+        self.assertIn("](../grilling/SKILL.md)", (entry / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("user-invocable: false", (helper / "SKILL.md").read_text(encoding="utf-8"))
+        for skill in (entry, helper):
+            with self.subTest(skill=skill.name):
+                metadata = (skill / "SKILL.md").read_text(encoding="utf-8").split("---\n", 2)[1]
+                self.assertIn(f"name: {skill.name}", metadata.splitlines())
+                self.assertIn("disable-model-invocation: true", metadata.splitlines())
+                policy = (skill / "agents/openai.yaml").read_text(encoding="utf-8")
+                self.assertIn("allow_implicit_invocation: false", policy)
+
     def test_playbooks_are_reachable_from_dev_mode(self):
         routes = re.findall(r"\]\((playbooks/[^)]+\.md)\)", (MODE / "SKILL.md").read_text(encoding="utf-8"))
         self.assertCountEqual(routes, [f"playbooks/{p.name}" for p in (MODE / "playbooks").glob("*.md")])
