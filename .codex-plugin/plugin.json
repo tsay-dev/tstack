@@ -6,7 +6,7 @@
     "name": "tsay-dev"
   },
   "repository": "https://github.com/tsay-dev/tstack",
-  "skills": "./skills/dev-mode",
+  "skills": ["./skills/dev-mode", "./skills/grill-me"],
   "interface": {
     "displayName": "Tstack",
     "shortDescription": "dev-mode で調査・設計から実装、検証、PR 対応まで進めます。"
