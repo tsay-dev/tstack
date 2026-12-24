@@ -154,6 +154,7 @@ API やデータ形式の移行、互換処理の導入・廃止、旧実装の�
 
 - [Investigation](playbooks/investigation.md) — 仕組み、原因、影響範囲を調べる。
 - [Design & Plan](playbooks/design-and-plan.md) — 要件を整理し、設計や段階的な実装計画を決める。
+- [Prompt Quality](playbooks/prompt-quality.md) — Mode・Playbook・Skill・原則・担当指示の新設、改訂、品質監査では変更前に使う。
 - [Authoring a Playbook](playbooks/authoring-a-playbook.md) — タスクの開始から完了までの手順を Playbook として作成・更新する。
 - [Authoring a Skill](playbooks/authoring-a-skill.md) — 単独で呼び出す操作や複数の手順で再利用する操作を Skill として作成・更新する。
 - [Prototype](playbooks/prototype.md) — 試作や実験で選択肢を比較する。
