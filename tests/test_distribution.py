@@ -68,7 +68,7 @@ class DistributionTests(unittest.TestCase):
                     for source in guides:
                         prefix = f"references/{source.parent.name}"
                         guide = f"{prefix}/guide.md"
-                        body = source.read_bytes().split(b"---\n", 2)[2].lstrip()
+                        body = source.read_text(encoding="utf-8").split("---\n", 2)[2].lstrip().encode("utf-8")
                         self.assertIn(f"]({guide})", archive.read(f"{mode}/SKILL.md").decode("utf-8"))
                         self.assertEqual(archive.read(f"{mode}/{guide}"), body)
                         for ref in source.parent.glob("references/**/*.md"):
