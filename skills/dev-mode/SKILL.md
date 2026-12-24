@@ -161,7 +161,7 @@ API やデータ形式の移行、互換処理の導入・廃止、旧実装の�
 - [Bug Fix](playbooks/bug-fix.md) — 期待から外れた振る舞いを修正する。
 - [Refactoring](playbooks/refactoring.md) — 振る舞いを保って構造を改善する。
 - [Performance](playbooks/performance.md) — 性能問題を計測し、原因を特定・改善する。
-- [Review & Verification](playbooks/review-and-verification.md) — 差分レビュー、動作検証、変更後の最終確認を行う。
+- [Review & Verification](playbooks/review-and-verification.md) — PR のチェックを含む差分レビュー、動作検証、変更後の最終確認を行う。レビュー単独でも観点別に経路を洗い出す。
 - [Opening a PR](playbooks/opening-a-pr.md) — 変更の検証後に PR を作成・更新する。本文だけの依頼にも使う。
 - [PR Follow-up](playbooks/pr-follow-up.md) — PR の状況確認、レビュー指摘や CI 失敗への対応を行う。
 - [Tstack Migration](playbooks/tstack-migration.md) — 既存プロジェクトや指定範囲の Tstack への移行、準拠状況の監査、移行計画を明示的に依頼されたとき。通常の開発依頼から全体移行に広げない。
