@@ -1,7 +1,8 @@
 """独立レビューの後に入った変更を、終了前に検出する。
 
-record: 親がレビューや検証を委任し終えたとき、依頼文にあるコミット ID を覚える。
+record: 親がレビューや検証を委任したとき、依頼文にあるコミット ID を覚える。既存の担当への再依頼も含む。
 check:  親が応答を終えるとき、覚えたコミットと作業ツリーを比べ、違えば一度だけ止める。
+        サブエージェントが動いている間は判定せず、すべて終えた後の終了時に判定する。
 
 レビューを一度も委任していないセッションには何もしない。失敗したら止めずに通す。
 """
@@ -52,7 +53,8 @@ def reviewed_commit(cwd, prompt):
 def record(event):
     if event.get("agent_id"):
         return
-    prompt = str(event.get("tool_input", {}).get("prompt", ""))
+    tool_input = event.get("tool_input", {})
+    prompt = str(tool_input.get("prompt") or tool_input.get("message") or "")
     cwd = event.get("cwd", ".")
     path = state_path(cwd)
     if not path or not REVIEW.search(prompt):
@@ -78,7 +80,13 @@ def changes_since(cwd, commit):
     return names, hashlib.sha1(content.encode("utf-8")).hexdigest()
 
 
+def subagent_in_flight(event):
+    return any(task.get("type") == "subagent" for task in event.get("background_tasks") or [])
+
+
 def check(event):
+    if subagent_in_flight(event):
+        return
     cwd = event.get("cwd", ".")
     path = state_path(cwd)
     if not path:

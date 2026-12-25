@@ -72,6 +72,42 @@ class ReviewGateTest(unittest.TestCase):
         self.review(f"比較元 {self.base}、対象 {fixed} の差分を再レビューしてください")
         self.assertIsNone(self.run_gate("check"))
 
+    def test_passes_after_the_new_commit_is_sent_to_an_existing_reviewer(self):
+        self.review(f"review commit {self.base}")
+        fixed = self.commit("app.js", "2\n")
+        self.run_gate(
+            "record",
+            tool_name="SendMessage",
+            tool_input={"to": "a1", "message": f"比較元 {self.base}、対象 {fixed} の差分を再レビューしてください"},
+        )
+        self.assertIsNone(self.run_gate("check"))
+
+    def test_ignores_messages_that_are_not_reviews(self):
+        self.review(f"review commit {self.base}")
+        fixed = self.commit("app.js", "2\n")
+        self.run_gate(
+            "record", tool_name="SendMessage", tool_input={"to": "a1", "message": f"{fixed} の上に続きを実装してください"}
+        )
+        self.assertEqual(self.run_gate("check")["decision"], "block")
+
+    def test_waits_while_a_delegate_is_running_then_blocks(self):
+        self.review(f"review commit {self.base}")
+        Path(self.repo, "app.js").write_text("2\n", encoding="utf-8")
+        running = [{"id": "a1", "type": "subagent", "status": "running"}]
+        self.assertIsNone(self.run_gate("check", background_tasks=running))
+        self.assertEqual(self.run_gate("check", background_tasks=[])["decision"], "block")
+
+    def test_blocks_while_only_a_shell_task_is_running(self):
+        self.review(f"review commit {self.base}")
+        Path(self.repo, "app.js").write_text("2\n", encoding="utf-8")
+        server = [{"id": "b1", "type": "shell", "status": "running"}]
+        self.assertEqual(self.run_gate("check", background_tasks=server)["decision"], "block")
+
+    def test_hook_configuration_records_both_kinds_of_delegation(self):
+        config = json.loads(GATE.with_name("hooks.json").read_text(encoding="utf-8"))
+        matcher = config["hooks"]["PostToolUse"][0]["matcher"].split("|")
+        self.assertLessEqual({"Agent", "SendMessage"}, set(matcher))
+
     def test_ignores_delegations_that_are_not_reviews(self):
         self.review(f"{self.base} を基準に機能を実装してください")
         Path(self.repo, "app.js").write_text("2\n", encoding="utf-8")
