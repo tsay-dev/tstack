@@ -1,0 +1,26 @@
+{
+  "description": "dev-mode の独立レビューの後に入った変更を、終了前に検出する。",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/review_gate.py\" record"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/review_gate.py\" check"
+          }
+        ]
+      }
+    ]
+  }
+}
