@@ -27,13 +27,19 @@ class VideoModeDefinitionTests(unittest.TestCase):
         self.assertIn("disable-model-invocation: true", entry.split("---\n", 2)[1].splitlines())
         self.assertIn("allow_implicit_invocation: false", (MODE / "agents/openai.yaml").read_text(encoding="utf-8"))
 
-    def test_referenced_files_exist(self):
+    def test_playbooks_are_reachable_from_the_entry(self):
         entry = (MODE / "SKILL.md").read_text(encoding="utf-8")
-        paths = re.findall(r"(?:workflows|scripts|references)/[a-z-]+\.(?:js|mjs|md)", entry)
-        self.assertTrue(paths)
-        for path in paths:
-            with self.subTest(path=path):
-                self.assertTrue((MODE / path).is_file())
+        routes = re.findall(r"\]\((playbooks/[^)]+\.md)\)", entry)
+        self.assertCountEqual(routes, [f"playbooks/{path.name}" for path in (MODE / "playbooks").glob("*.md")])
+
+    def test_referenced_files_exist(self):
+        for document in MODE.rglob("*.md"):
+            text = document.read_text(encoding="utf-8")
+            links = [document.parent / link.split("#")[0] for link in re.findall(r"\]\(([^)]+)\)", text) if "://" not in link]
+            tools = [MODE / tool for tool in re.findall(r"(?:workflows|scripts)/[a-z-]+\.m?js", text)]
+            for path in links + tools:
+                with self.subTest(document=document.name, path=path.name):
+                    self.assertTrue(path.is_file())
 
 
 @unittest.skipUnless(shutil.which("node"), "node が必要")
