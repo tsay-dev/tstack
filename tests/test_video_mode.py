@@ -119,6 +119,11 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(checked.returncode, 1)
         self.assertIn("NG 映像の尺", checked.stdout)
 
+    def test_accepts_differences_too_small_to_see(self):
+        self.write("window.n = (window.n ?? 0) + 1; document.body.style.background = `rgb(${window.n % 9}, 0, 0)`")
+        rendered = self.node("render.mjs", "--scene", "a")
+        self.assertEqual(rendered.returncode, 0, rendered.stderr)
+
     def test_rejects_scenes_that_cannot_be_reproduced(self):
         cases = {
             "同じ時刻に戻すと": "window.n = (window.n ?? 0) + 9; document.querySelector('h1').style.marginLeft = `${window.n}px`",
