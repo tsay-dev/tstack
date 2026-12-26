@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -23,7 +23,9 @@ export function inputsHash(root) {
       const name = path.join(directory, entry.name);
       if (entry.name.startsWith(".") || GENERATED.includes(name)) continue;
       if (entry.isDirectory()) visit(name);
-      else hash.update(`${name}\0`).update(readFileSync(path.join(root, name)));
+      else if (statSync(path.join(root, name), { throwIfNoEntry: false })?.isFile()) {
+        hash.update(`${name}\0`).update(readFileSync(path.join(root, name)));
+      }
     }
   };
   visit("");
@@ -48,7 +50,7 @@ export function loadProject(directory) {
     if (ids.has(scene.id)) errors.push(`シーン ID が重複: ${scene.id}`);
     ids.add(scene.id);
     if (!Number.isFinite(scene.duration) || scene.duration <= 0) errors.push(`${scene.id}: duration は正の秒数にする`);
-    if (!Array.isArray(scene.text) || typeof scene.visual !== "string") errors.push(`${scene.id}: text の配列と visual が必要`);
+    if (!Array.isArray(scene.text) || scene.text.some((text) => typeof text !== "string") || typeof scene.visual !== "string") errors.push(`${scene.id}: 文字列の配列 text と visual が必要`);
   }
   if (errors.length) throw new Error(errors.join("\n"));
   return { root, board };

@@ -29,11 +29,11 @@ function prepareWindow({ scene, screen }) {
     state = (state * 48271) % 2147483647;
     return state / 2147483647;
   };
-  const RealDate = Date;
-  window.Date = class extends RealDate {
-    constructor(...values) { super(...(values.length ? values : [0])); }
-    static now() { return 0; }
-  };
+  window.Date = new Proxy(Date, {
+    construct: (RealDate, values) => new RealDate(...(values.length ? values : [0])),
+    apply: (RealDate) => new RealDate(0).toString(),
+    get: (RealDate, key) => (key === "now" ? () => 0 : RealDate[key]),
+  });
   performance.now = () => 0;
   if (screen === "2d") {
     for (const type of [HTMLCanvasElement, OffscreenCanvas]) {
@@ -66,6 +66,7 @@ function visibleText() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
+    if (node.parentElement.closest("rt, rp")) continue;
     if (!node.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
@@ -73,6 +74,15 @@ function visibleText() {
     if (box.width && box.left >= -1 && box.top >= -1 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1) text += node.textContent;
   }
   return text;
+}
+
+function localFile(root, pathname) {
+  try {
+    const file = realpathSync(path.join(root, decodeURIComponent(pathname)));
+    return file.startsWith(root + path.sep) && statSync(file).isFile() ? file : null;
+  } catch {
+    return null;
+  }
 }
 
 async function openScene(browser, project, scene, settings) {
@@ -110,8 +120,8 @@ async function openScene(browser, project, scene, settings) {
       return route.abort();
     }
     if (url.pathname === "/favicon.ico") return route.fulfill({ status: 204 });
-    const file = path.join(root, decodeURIComponent(url.pathname));
-    if (!existsSync(file) || !statSync(file).isFile() || !realpathSync(file).startsWith(root + path.sep)) {
+    const file = localFile(root, url.pathname);
+    if (!file) {
       report(`ファイルがない: ${url.pathname}`);
       return route.fulfill({ status: 404 });
     }
@@ -153,7 +163,7 @@ function looksSame(first, second, work) {
   return changed <= a.length * MAX_CHANGED_RATIO;
 }
 
-const withoutSpaces = (text) => text.replace(/\s/g, "");
+const comparable = (text) => text.replace(/\s/g, "").toLowerCase();
 const frameAt = (scene, percent) => Math.floor((scene.frames - 1) * percent / 100);
 
 async function captureScene(view, scene, settings, work) {
@@ -176,8 +186,8 @@ async function captureScene(view, scene, settings, work) {
       const image = await view.frame(i / settings.fps);
       if (samples.has(i)) samples.set(i, image);
       if (unseen.length) {
-        const shown = withoutSpaces(await view.visibleText());
-        unseen = unseen.filter((text) => !shown.includes(withoutSpaces(text)));
+        const shown = comparable(await view.visibleText());
+        unseen = unseen.filter((text) => !shown.includes(comparable(text)));
       }
       if (encoder.exitCode !== null) break;
       if (!encoder.stdin.write(image)) await Promise.race([once(encoder.stdin, "drain"), closed]);

@@ -16,8 +16,8 @@
    {"skill": "<skill>", "project": "<project>", "screen": "2d", "scenes": ["intro", "demo"]}
    ```
 
-7. 結果に `blocked` か `unresolved` があれば原因を解消し、残った `target` だけを `targets` に渡して `build.js` を新しく起動する。`targets` を省くと全てを作り直す。解消できないものは、残る問題として報告に含める。
-8. 本番を書き出して検査する。検査が全て通ることを確かめ、`out/stills/` の静止画を自分で開いて、文字切れ、重なり、誤字、絵コンテとの違いを見る。直したら書き出しからやり直す。
+7. 結果に `blocked` か `unresolved` があれば原因を解消し、残った `target` だけを `targets` に渡して `build.js` を新しく起動する。`targets` を省くと全てを作り直し、空の配列ならレビューだけをやり直す。解消できないものは、残る問題として報告に含める。
+8. 本番を書き出して検査する。検査が全て通ることを確かめ、`out/stills/` の静止画を自分で開いて、文字切れ、重なり、誤字、絵コンテとの違いを見る。問題があれば [Revising a Video](revising-a-video.md) の手順 2 に従って直し、書き出しからやり直す。
 
    ```bash
    node <skill>/scripts/render.mjs <project> && node <skill>/scripts/check.mjs <project>

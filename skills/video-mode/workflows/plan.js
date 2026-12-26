@@ -7,7 +7,7 @@ export const meta = {
   ],
 }
 
-const { skill, project, screen, brief } = args
+const { skill, project, screen, brief, request } = args
 if (!['2d', '3d'].includes(screen)) throw new Error('screen に 2d か 3d を渡す')
 const contract = `${skill}/references/contract.md と ${skill}/references/screen-${screen}.md`
 const PROPOSAL = {
@@ -49,6 +49,25 @@ const LENSES = [
   ['視覚', '一つの図形や比喩を全編で変化させ、音を消しても伝わるようにする'],
 ]
 
+const finish = (storyboard) => {
+  if (!storyboard?.validated) throw new Error(`絵コンテが完成していない: ${storyboard?.reason ?? '担当が停止した'}`)
+  return storyboard
+}
+const validate = `node ${skill}/scripts/render.mjs ${project} --validate が通るまで直す。他のファイルは変更しない。`
+
+if (request) {
+  phase('絵コンテ')
+  return finish(await agent(
+    `既にある ${project}/storyboard.json を、次の依頼に合わせて直す。依頼に関係しない構成、文言、秒数は変えない。
+依頼:
+${request}
+
+${contract} を読み、screen を "${screen}" にする。各文言を読み切れる秒数があること、シーンのつなぎが保たれること、確かめていない事実を足していないことを確かめる。
+${validate}`,
+    { label: '絵コンテの修正', schema: STORYBOARD },
+  ))
+}
+
 phase('構成案')
 const proposals = (await parallel(LENSES.map(([name, lens]) => () => agent(
   `短い動画の構成案を一つ作る。視点: ${lens}。
@@ -62,7 +81,7 @@ if (!proposals.length) throw new Error('構成案を作れなかった')
 if (proposals.length < LENSES.length) log(`${LENSES.length} 案のうち ${proposals.length} 案で比較する`)
 
 phase('絵コンテ')
-const storyboard = await agent(
+return finish(await agent(
   `次の構成案を比べ、最も伝わる案を軸に一つの絵コンテへまとめる。他の案は、軸を強める要素だけを取り入れる。
 依頼:
 ${brief}
@@ -71,8 +90,6 @@ ${brief}
 ${JSON.stringify(proposals, null, 1)}
 
 ${contract} を読み、${project}/storyboard.json を screen: "${screen}" で書く。最初の 3 秒で何の動画か伝わること、各文言を読み切れる秒数があること、合計が依頼の尺に合うこと、依頼にない事実がないことを確かめる。visual は別々の担当がシーンを実装しても画面がつながるように、始まりと終わりの状態まで具体的に書く。
-node ${skill}/scripts/render.mjs ${project} --validate が通るまで直す。他のファイルは作らない。`,
+${validate}`,
   { label: '絵コンテ', schema: STORYBOARD },
-)
-if (!storyboard?.validated) throw new Error(`絵コンテが完成していない: ${storyboard?.reason ?? '担当が停止した'}`)
-return storyboard
+))

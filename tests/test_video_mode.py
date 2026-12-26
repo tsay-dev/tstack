@@ -94,13 +94,28 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("文字を大きく", run["calls"][0]["prompt"])
         self.assertIn("targets", self.run_workflow("build.js", {}, targets=["c"])["error"])
 
+    def test_issues_outside_the_requested_targets_are_returned_unfixed(self):
+        run = self.run_workflow("build.js", {"レビュー": [self.review("a", "theme")]}, targets=["b"])
+        self.assertEqual(run["labels"], ["シーン:b", "レビュー 1"])
+        self.assertEqual(self.targets(run), ["a", "theme"])
+
+    def test_empty_targets_only_repeat_the_review(self):
+        run = self.run_workflow("build.js", {"レビュー": [self.review("a")]}, targets=[])
+        self.assertEqual(run["labels"], ["レビュー 1"])
+        self.assertEqual(self.targets(run), ["a"])
+
+    def test_every_worker_receives_the_request(self):
+        run = self.run_workflow(
+            "build.js", {"シーン:b": [None], "レビュー": [self.review(), self.review()]}, targets=["b"], request="文字を大きく"
+        )
+        self.assertEqual(run["labels"], ["シーン:b", "レビュー 1", "修正:b", "レビュー 2"])
+        for call in run["calls"]:
+            with self.subTest(label=call["label"]):
+                self.assertIn("文字を大きく", call["prompt"])
+
     def test_stopped_workers_are_never_reported_as_complete(self):
-        stopped = [None, {"done": False, "summary": "失敗"}]
-        for reply in stopped:
+        for reply in (None, {"done": False, "summary": "失敗"}):
             with self.subTest(reply=reply):
-                retried = self.run_workflow("build.js", {"シーン:a": [reply], "レビュー": [self.review(), self.review()]})
-                self.assertIn("修正:a", retried["labels"])
-                self.assertEqual(self.targets(retried), [])
                 failed = self.run_workflow(
                     "build.js", {"シーン:a": [reply], "修正:a": [reply] * 2, "レビュー": [self.review()] * 3}
                 )
@@ -108,6 +123,7 @@ class WorkflowTests(unittest.TestCase):
                 theme = self.run_workflow("build.js", {"共通の見た目": [reply]})
                 self.assertEqual(theme["labels"], ["共通の見た目"])
                 self.assertIn("blocked", theme["result"])
+                self.assertEqual(self.targets(theme), ["theme", "a", "b", "audio"])
 
     def test_failed_reviews_are_blocked_and_keep_known_issues(self):
         stopped = self.run_workflow("build.js", {"レビュー": [self.review("b"), None]})
@@ -115,6 +131,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.targets(stopped), ["b"])
         unrendered = self.run_workflow("build.js", {"レビュー": [self.review(rendered=False)]})
         self.assertIn("blocked", unrendered["result"])
+
+    def test_plan_revises_the_existing_storyboard(self):
+        board = {"validated": True, "scenes": ["a"], "reason": "", "assumptions": []}
+        run = self.run_workflow("plan.js", {"絵コンテの修正": [board]}, screen="3d", request="3D にする")
+        self.assertEqual(run["labels"], ["絵コンテの修正"])
+        self.assertIn("3D にする", run["calls"][0]["prompt"])
+        self.assertEqual(run["result"], board)
 
     def test_plan_requires_a_validated_storyboard(self):
         board = {"validated": True, "scenes": ["a"], "reason": "", "assumptions": []}
@@ -208,6 +231,10 @@ class RenderTests(unittest.TestCase):
         for name in ("解像度", "フレームレート", "映像の尺", "音声の尺", "音量", "0.5 秒以上の黒画面"):
             with self.subTest(name=name):
                 self.assertIn(f"NG {name}:", output)
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=red:d=1", str(self.project / "out/final.mp4")], check=True
+        )
+        self.assertIn("NG 音声の有無", self.node("check.mjs").stdout)
 
     def test_ignores_small_repaint_differences(self):
         self.write(
@@ -236,12 +263,28 @@ class RenderTests(unittest.TestCase):
                 self.assertRenderFails(message, "--scene", "a")
                 self.assertEqual(list((self.project / "out/scenes").iterdir()), [])
 
+    def test_accepts_valid_ways_to_show_text(self):
+        (self.project / "scenes/a.html").write_text(
+            "<body><h1 style='text-transform: uppercase'><ruby>H<rt>えいち</rt></ruby><span>i</span> <b></b></h1><script>"
+            "window.ready = new Promise((resolve) => setTimeout(() => { document.querySelector('b').textContent = 'a'; resolve() }, 300));"
+            "const start = [Date(), new Date().getTime(), performance.now()].join();"
+            "window.seek = () => { document.body.dataset.same = start === [Date(), new Date().getTime(), performance.now()].join();"
+            " if (document.body.dataset.same !== 'true') throw new Error('clock') }</script>",
+            encoding="utf-8",
+        )
+        (self.project / "assets").mkdir()
+        (self.project / "assets/link").symlink_to(self.project / "scenes")
+        rendered = self.node("render.mjs", "--scene", "a")
+        self.assertEqual(rendered.returncode, 0, rendered.stderr)
+
     def test_reports_a_missing_module_instead_of_waiting_for_ready(self):
         (self.project / "scenes/a.html").write_text(
             "<script>window.ready = new Promise(() => {})</script><script type=module>import '/missing.js'</script>",
             encoding="utf-8",
         )
         self.assertRenderFails("a: ファイルがない: /missing.js", "--scene", "a")
+        self.write("new Image().src = '/a%E0.png'")
+        self.assertRenderFails("ファイルがない: /a%E0.png", "--scene", "a")
 
     def test_normalizes_or_rejects_audio(self):
         for sample, message in {
