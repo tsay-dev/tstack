@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 
 
@@ -223,6 +224,82 @@ class RenderTests(unittest.TestCase):
                 self.assertEqual(len(list((self.project / "out/stills").glob("*.png"))), 6)
         self.assertColor(0.5, (0x0E, 0x11, 0x16))
         self.assertColor(1.8, (0xFF, 0xB8, 0x4D))
+
+    def test_shared_cuts_and_language_specific_audio_and_subtitles(self):
+        self.board["scenes"][0].update(duration=1.6, speech={"before": 0.2, "after": 0.3})
+        self.write(MOVE)
+        for language, seconds in [("en", 0.6), ("ja", 1.06), ("fr", 2)]:
+            folder = self.project / "voice" / language
+            folder.mkdir(parents=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=d={seconds}", str(folder / "a.wav")], check=True)
+        config = {"voices": ["ja", "en", "fr"], "align": {"a": "end"},
+                  "targets": [{"id": "one", "languages": ["ja", "en"], "format": "srt"}],
+                  "cues": [{"scene": "a", "text": {"ja": "ありがとう", "en": "Thanks"}},
+                           {"scene": "b", "text": {"ja": "またね", "en": "Bye"}}]}
+        delivery = self.project / "delivery.json"
+        delivery.write_text(json.dumps(config))
+        self.assertIn("fr/a: 9 フレーム不足", self.node("deliver.mjs", "--validate").stderr)
+        config["voices"].pop()
+        delivery.write_text(json.dumps(config))
+        self.assertIn("en/a:", self.node("deliver.mjs", "--validate").stdout)
+        for script in ("render.mjs", "check.mjs", "deliver.mjs"):
+            result = self.node(script)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        folder = Path(result.stdout.strip()).parent
+        manifest = json.loads((folder / "manifest.json").read_text())
+        self.assertEqual(manifest["video"]["language"], "ja")
+        for lang, start in [("ja", "00,240"), ("en", "00,700")]:
+            captions = (folder / f"captions.{lang}.srt").read_text()
+            self.assertIn(f"00:00:{start} --> 00:00:01,300", captions)
+            self.assertIn("00:00:01,600 --> 00:00:02,600", captions)
+            with wave.open(str(folder / f"audio.{lang}.wav")) as audio:
+                self.assertEqual(audio.getnframes(), 124800)
+
+        def video_hash(file):
+            return subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(file), "-map", "0:v", "-c", "copy", "-f", "hash", "-"])
+        self.assertEqual(video_hash(folder / "video.mp4"), video_hash(self.project / "out/final.mp4"))
+
+    def test_delivery_reuses_checked_video_and_rejects_stale_inputs(self):
+        config = self.project / "delivery.json"
+        cue = {"scene": "b", "from": 2, "to": 9, "text": {"ja": "ありがとう", "en": "Thanks"}}
+        targets = [{"id": "one", "languages": ["ja", "en"], "format": "srt", "embed": True},
+                   {"id": "two", "languages": ["en"], "format": "vtt"}]
+
+        def save(cues):
+            config.write_text(json.dumps({"cues": cues, "targets": targets}))
+
+        def deliver():
+            result = self.node("deliver.mjs")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return Path(result.stdout.strip()).parent
+
+        save([cue])
+        self.assertEqual(self.node("deliver.mjs", "--validate").returncode, 0)
+        self.assertEqual(self.node("render.mjs").returncode, 0)
+        self.assertIn("check.mjs", self.node("deliver.mjs").stderr)
+        self.assertEqual(self.node("check.mjs").returncode, 0)
+        first = deliver()
+        manifest = json.loads((first / "manifest.json").read_text())
+        self.assertEqual([len(t["tracks"]) for t in manifest["deliveries"]], [2, 1])
+        embedded = first / manifest["deliveries"][0]["video"]
+        streams = subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(embedded)])
+        self.assertEqual([s["codec_type"] for s in json.loads(streams)["streams"]], ["video", "audio", "subtitle", "subtitle"])
+        self.assertIn("00:00:01,200 --> 00:00:01,900", (first / "captions.ja.srt").read_text())
+        self.assertIn("00:00:01.200", (first / "captions.en.vtt").read_text())
+        for invalid in ([cue, cue], [cue | {"to": 11}], [cue | {"text": {"ja": "ありがとう"}}]):
+            save(invalid)
+            self.assertNotEqual(self.node("deliver.mjs").returncode, 0)
+        cue["text"]["en"] = "Thank you"
+        save([cue])
+        second = deliver()
+        self.assertEqual((first / "video.mp4").read_bytes(), (second / "video.mp4").read_bytes())
+        self.assertIn("Thanks", (first / "captions.en.srt").read_text())
+        self.assertIn("Thank you", (second / "captions.en.srt").read_text())
+        self.write(MOVE + "; void 0")
+        self.assertIn("制作物が変わった", self.node("deliver.mjs").stderr)
+        self.write(MOVE)
+        (self.project / "out/final.mp4").write_bytes(b"changed")
+        self.assertIn("動画が変わった", self.node("deliver.mjs").stderr)
 
     def test_check_rejects_stale_or_failed_renders(self):
         self.assertEqual(self.node("render.mjs").returncode, 0)

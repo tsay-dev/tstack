@@ -15,13 +15,18 @@ export function outputSettings(board, draft) {
     : { name: "final.mp4", fps: board.fps, scale: 1 };
 }
 
+export function fileHash(file) {
+  return createHash("sha256").update(readFileSync(file)).digest("hex");
+}
+
 export function inputsHash(root) {
   const hash = createHash("sha256");
   const visit = (directory) => {
     const entries = readdirSync(path.join(root, directory), { withFileTypes: true });
     for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const name = path.join(directory, entry.name);
-      if (entry.name.startsWith(".") || GENERATED.includes(name)) continue;
+      if (entry.name.startsWith(".") || name === "delivery.json" || GENERATED.includes(name)) continue;
+      if (name === "voice") continue;
       if (entry.isDirectory()) visit(name);
       else if (statSync(path.join(root, name), { throwIfNoEntry: false })?.isFile()) {
         hash.update(`${name}\0`).update(readFileSync(path.join(root, name)));

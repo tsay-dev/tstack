@@ -14,8 +14,12 @@ scenes/<id>.html   1 シーンにつき 1 ファイル
 audio.mjs          音を作る場合だけ
 vendor/three/      3D の場合だけ。add-three.mjs が用意し、Git には入らない
 assets/            画像、フォント。入手元とライセンスを assets/CREDITS.md に書く
+voice/             言語別に用意された発話（任意）
+delivery.json      音声の言語、字幕、配信先（任意）
 out/               書き出し結果。Git には入らない
 ```
+
+音声や字幕の切り替えが必要なら [多言語の音声と字幕](delivery.md) を参照する。
 
 ## storyboard.json
 

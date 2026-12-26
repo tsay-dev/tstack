@@ -82,6 +82,7 @@ function visibleText() {
 function localFile(root, pathname) {
   try {
     const file = realpathSync(path.join(root, decodeURIComponent(pathname)));
+    if (file === path.join(root, "delivery.json") || file.startsWith(path.join(root, "voice") + path.sep)) return null;
     return file.startsWith(root + path.sep) && statSync(file).isFile() ? file : null;
   } catch {
     return null;
@@ -317,6 +318,7 @@ async function main() {
   writeFileSync(path.join(out, ".gitignore"), "*\n");
   const output = path.join(out, options.audio ? "audio.wav" : options.scene ? `scenes/${options.scene}.mp4` : settings.name);
   const stamp = `${output}.inputs`;
+  rmSync(`${output}.checked`, { force: true });
   rmSync(stamp, { force: true });
   rmSync(output, { force: true });
   const inputs = inputsHash(root);

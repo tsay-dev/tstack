@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
-  inputsHash, loadProject, loudness, LUFS_TOLERANCE, outputSettings, parseArgs, run, TARGET_LUFS, timeline,
+  fileHash, inputsHash, loadProject, loudness, LUFS_TOLERANCE, outputSettings, parseArgs, run, TARGET_LUFS, timeline,
 } from "./project.mjs";
 
 function main() {
@@ -9,16 +9,20 @@ function main() {
   const { root, board } = loadProject(project);
   const { name: fileName, fps, scale } = outputSettings(board, options.draft);
   const file = path.join(root, "out", fileName);
+  const receipt = `${file}.checked`;
+  rmSync(receipt, { force: true });
   const stamp = `${file}.inputs`;
   if (!existsSync(file) || !existsSync(stamp)) throw new Error(`書き出しが完了していない: ${file}`);
   const schedule = timeline(board, fps);
+  const sha256 = fileHash(file);
   const probe = JSON.parse(run("ffprobe", ["-v", "error", "-show_streams", "-show_format", "-of", "json", file]).stdout);
   const video = probe.streams.find((stream) => stream.codec_type === "video");
   const audio = probe.streams.find((stream) => stream.codec_type === "audio");
   const results = [];
   const check = (name, ok, actual) => results.push({ name, ok, actual });
 
-  const current = readFileSync(stamp, "utf8") === inputsHash(root);
+  const inputs = readFileSync(stamp, "utf8");
+  const current = inputs === inputsHash(root);
   check("制作物との一致", current, current ? "最新" : "書き出し後に変更あり");
   check("解像度", video.width === board.width * scale && video.height === board.height * scale, `${video.width}x${video.height}`);
   check("フレームレート", video.avg_frame_rate === `${fps}/1`, video.avg_frame_rate);
@@ -34,7 +38,7 @@ function main() {
   const black = [...stderr.matchAll(/black_start:([\d.]+) black_end:([\d.]+)/g)].map((match) => `${match[1]}-${match[2]}`);
   check("0.5 秒以上の黒画面", !black.length, black.join(", ") || "なし");
 
-  const stills = path.join(root, "out/stills");
+  const stills = path.join(root, "out", "stills");
   rmSync(stills, { recursive: true, force: true });
   mkdirSync(stills, { recursive: true });
   schedule.scenes.forEach((scene, index) => {
@@ -48,6 +52,8 @@ function main() {
   for (const { name, ok, actual } of results) console.log(`${ok ? "OK" : "NG"} ${name}: ${actual}`);
   console.log(`静止画: ${stills}`);
   if (results.some(({ ok }) => !ok)) process.exitCode = 1;
+  else if (fileHash(file) !== sha256 || inputsHash(root) !== inputs) throw new Error("検査中に動画か入力が変わった");
+  else writeFileSync(receipt, JSON.stringify({ inputs, sha256 }));
 }
 
 try {
