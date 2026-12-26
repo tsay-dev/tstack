@@ -1,7 +1,34 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+
+export const TARGET_LUFS = -14;
+export const LUFS_TOLERANCE = 2;
+const RESERVED_IDS = ["audio", "theme"];
+const GENERATED = ["out", "vendor", "node_modules"];
+
+export function outputSettings(board, draft) {
+  return draft
+    ? { name: "draft.mp4", fps: Math.min(15, board.fps), scale: 0.5 }
+    : { name: "final.mp4", fps: board.fps, scale: 1 };
+}
+
+export function inputsHash(root) {
+  const hash = createHash("sha256");
+  const visit = (directory) => {
+    const entries = readdirSync(path.join(root, directory), { withFileTypes: true });
+    for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const name = path.join(directory, entry.name);
+      if (entry.name.startsWith(".") || GENERATED.includes(name)) continue;
+      if (entry.isDirectory()) visit(name);
+      else hash.update(`${name}\0`).update(readFileSync(path.join(root, name)));
+    }
+  };
+  visit("");
+  return hash.digest("hex");
+}
 
 export function loadProject(directory) {
   const root = realpathSync(directory);
@@ -17,6 +44,7 @@ export function loadProject(directory) {
   const ids = new Set();
   for (const scene of board.scenes ?? []) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(scene.id ?? "")) errors.push(`不正なシーン ID: ${scene.id}`);
+    if (RESERVED_IDS.includes(scene.id)) errors.push(`シーン ID に使えない名前: ${scene.id}`);
     if (ids.has(scene.id)) errors.push(`シーン ID が重複: ${scene.id}`);
     ids.add(scene.id);
     if (!Number.isFinite(scene.duration) || scene.duration <= 0) errors.push(`${scene.id}: duration は正の秒数にする`);
@@ -30,7 +58,7 @@ export function timeline(board, fps) {
   let frame = 0;
   const scenes = board.scenes.map((scene) => {
     const frames = Math.max(1, Math.round(scene.duration * fps));
-    const item = { id: scene.id, frames, start: frame / fps, duration: frames / fps };
+    const item = { id: scene.id, text: scene.text, frames, start: frame / fps, duration: frames / fps };
     frame += frames;
     return item;
   });

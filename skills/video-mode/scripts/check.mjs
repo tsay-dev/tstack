@@ -1,13 +1,16 @@
-import { mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
-import { loadProject, loudness, parseArgs, run, timeline } from "./project.mjs";
+import {
+  inputsHash, loadProject, loudness, LUFS_TOLERANCE, outputSettings, parseArgs, run, TARGET_LUFS, timeline,
+} from "./project.mjs";
 
 function main() {
   const { project, options } = parseArgs(process.argv.slice(2), { draft: "flag" });
   const { root, board } = loadProject(project);
-  const file = path.join(root, "out", options.draft ? "draft.mp4" : "final.mp4");
-  const fps = options.draft ? Math.min(15, board.fps) : board.fps;
-  const scale = options.draft ? 0.5 : 1;
+  const { name: fileName, fps, scale } = outputSettings(board, options.draft);
+  const file = path.join(root, "out", fileName);
+  const stamp = `${file}.inputs`;
+  if (!existsSync(file) || !existsSync(stamp)) throw new Error(`書き出しが完了していない: ${file}`);
   const schedule = timeline(board, fps);
   const probe = JSON.parse(run("ffprobe", ["-v", "error", "-show_streams", "-show_format", "-of", "json", file]).stdout);
   const video = probe.streams.find((stream) => stream.codec_type === "video");
@@ -15,6 +18,8 @@ function main() {
   const results = [];
   const check = (name, ok, actual) => results.push({ name, ok, actual });
 
+  const current = readFileSync(stamp, "utf8") === inputsHash(root);
+  check("制作物との一致", current, current ? "最新" : "書き出し後に変更あり");
   check("解像度", video.width === board.width * scale && video.height === board.height * scale, `${video.width}x${video.height}`);
   check("フレームレート", video.avg_frame_rate === `${fps}/1`, video.avg_frame_rate);
   check("映像の尺", Math.abs(Number(video.duration) - schedule.duration) <= 1.5 / fps, `${video.duration} / ${schedule.duration.toFixed(3)} 秒`);
@@ -22,7 +27,7 @@ function main() {
   if (audio) {
     check("音声の尺", Math.abs(Number(audio.duration) - schedule.duration) <= 0.1, `${audio.duration} 秒`);
     const { integrated, peak } = loudness(file);
-    check("音量", Math.abs(integrated + 14) <= 2, `${integrated} LUFS`);
+    check("音量", Math.abs(integrated - TARGET_LUFS) <= LUFS_TOLERANCE, `${integrated} LUFS`);
     check("最大音量", peak <= -0.5, `${peak} dBFS`);
   }
   const { stderr } = run("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-an", "-vf", "blackdetect=d=0.5:pix_th=0.02:pic_th=0.999", "-f", "null", "-"]);
@@ -36,7 +41,7 @@ function main() {
     for (const percent of [10, 50, 90]) {
       const time = scene.start + Math.floor((scene.frames - 1) * percent / 100) / fps;
       const name = `${String(index + 1).padStart(2, "0")}-${scene.id}-${percent}.png`;
-      run("ffmpeg", ["-y", "-ss", time.toFixed(4), "-i", file, "-frames:v", "1", path.join(stills, name)]);
+      run("ffmpeg", ["-y", "-ss", time.toFixed(4), "-i", file, "-frames:v", "1", "-update", "1", path.join(stills, name)]);
     }
   });
 

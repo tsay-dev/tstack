@@ -35,8 +35,9 @@ const PROPOSAL = {
 }
 const STORYBOARD = {
   type: 'object',
-  required: ['scenes', 'reason', 'assumptions'],
+  required: ['validated', 'scenes', 'reason', 'assumptions'],
   properties: {
+    validated: { type: 'boolean', description: '--validate が成功したか' },
     scenes: { type: 'array', items: { type: 'string' }, description: 'シーン ID を並び順で' },
     reason: { type: 'string' },
     assumptions: { type: 'array', items: { type: 'string' } },
@@ -73,5 +74,5 @@ ${contract} を読み、${project}/storyboard.json を screen: "${screen}" で�
 node ${skill}/scripts/render.mjs ${project} --validate が通るまで直す。他のファイルは作らない。`,
   { label: '絵コンテ', schema: STORYBOARD },
 )
-if (!storyboard) throw new Error('絵コンテを作れなかった')
+if (!storyboard?.validated) throw new Error(`絵コンテが完成していない: ${storyboard?.reason ?? '担当が停止した'}`)
 return storyboard
