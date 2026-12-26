@@ -171,7 +171,7 @@ async function captureScene(view, scene, settings, work) {
   await view.load();
   const encoder = spawn("ffmpeg", [
     "-y", "-hide_banner", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(settings.fps), "-i", "-",
-    "-vf", "scale=in_color_matrix=bt601:in_range=full:out_color_matrix=bt709:out_range=tv,format=yuv420p",
+    "-vf", "scale=in_color_matrix=bt601:in_range=full:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p",
     "-c:v", "libx264", "-preset", settings.draft ? "veryfast" : "medium", "-crf", settings.draft ? "26" : "17",
     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", output,
   ], { stdio: ["pipe", "ignore", "pipe"] });

@@ -187,18 +187,24 @@ class RenderTests(unittest.TestCase):
         self.assertIn(message, rendered.stderr)
 
     def pixel(self, seconds):
+        accurate = "scale=in_color_matrix=bt709:in_range=tv:out_range=full:flags=accurate_rnd+full_chroma_int"
         done = subprocess.run(
             ["ffmpeg", "-v", "error", "-ss", str(seconds), "-i", str(self.project / "out/final.mp4"), "-frames:v", "1",
-             "-vf", "crop=2:2:300:160,scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+             "-vf", f"{accurate},format=rgb24,crop=1:1:300:160", "-f", "rawvideo", "-"],
             capture_output=True, check=True,
         )
         return tuple(done.stdout)
+
+    def assertColor(self, seconds, expected):
+        actual = self.pixel(seconds)
+        self.assertEqual(len(actual), 3)
+        self.assertLessEqual(max(abs(a - b) for a, b in zip(actual, expected)), 1, actual)
 
     def test_renders_scenes_in_order_and_passes_the_check(self):
         self.board["scenes"][0]["duration"] = 1.1
         self.board["scenes"][1]["duration"] = 1.2
         self.board["fps"] = 30
-        self.write(MOVE + "; document.body.style.background = scene.id === 'a' ? 'red' : 'blue'")
+        self.write(MOVE + "; document.body.style.background = scene.id === 'a' ? '#0E1116' : '#FFB84D'")
         for flags in (["--draft"], []):
             with self.subTest(flags=flags):
                 rendered = self.node("render.mjs", *flags)
@@ -206,8 +212,8 @@ class RenderTests(unittest.TestCase):
                 checked = self.node("check.mjs", *flags)
                 self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
                 self.assertEqual(len(list((self.project / "out/stills").glob("*.png"))), 6)
-        self.assertGreater(self.pixel(0.5)[0], 200)
-        self.assertGreater(self.pixel(1.8)[2], 200)
+        self.assertColor(0.5, (0x0E, 0x11, 0x16))
+        self.assertColor(1.8, (0xFF, 0xB8, 0x4D))
 
     def test_check_rejects_stale_or_failed_renders(self):
         self.assertEqual(self.node("render.mjs").returncode, 0)
