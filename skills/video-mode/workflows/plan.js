@@ -1,0 +1,77 @@
+export const meta = {
+  name: 'video-plan',
+  description: '動画の構成案を三つの視点で作り、一つの絵コンテにまとめる',
+  phases: [
+    { title: '構成案', detail: '視点の異なる 3 案を並行して作る' },
+    { title: '絵コンテ', detail: '比較して storyboard.json にまとめる' },
+  ],
+}
+
+const { skill, project, screen, brief } = args
+if (!['2d', '3d'].includes(screen)) throw new Error('screen に 2d か 3d を渡す')
+const contract = `${skill}/references/contract.md と ${skill}/references/screen-${screen}.md`
+const PROPOSAL = {
+  type: 'object',
+  required: ['concept', 'style', 'audio', 'scenes', 'risk'],
+  properties: {
+    concept: { type: 'string', description: '視聴者に残す一つのことと、その見せ方' },
+    style: { type: 'string' },
+    audio: { type: 'string' },
+    risk: { type: 'string', description: 'この案の弱点' },
+    scenes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'duration', 'text', 'visual'],
+        properties: {
+          id: { type: 'string' },
+          duration: { type: 'number' },
+          text: { type: 'array', items: { type: 'string' } },
+          visual: { type: 'string' },
+        },
+      },
+    },
+  },
+}
+const STORYBOARD = {
+  type: 'object',
+  required: ['scenes', 'reason', 'assumptions'],
+  properties: {
+    scenes: { type: 'array', items: { type: 'string' }, description: 'シーン ID を並び順で' },
+    reason: { type: 'string' },
+    assumptions: { type: 'array', items: { type: 'string' } },
+  },
+}
+const LENSES = [
+  ['物語', '視聴者の困りごとから解決までを一本の流れにする'],
+  ['実演', '実際の動作や画面の変化を主役にし、説明の文言を最小にする'],
+  ['視覚', '一つの図形や比喩を全編で変化させ、音を消しても伝わるようにする'],
+]
+
+phase('構成案')
+const proposals = (await parallel(LENSES.map(([name, lens]) => () => agent(
+  `短い動画の構成案を一つ作る。視点: ${lens}。
+依頼:
+${brief}
+
+${contract} を読み、${screen} の画面と、計算で作る音だけで実現できる内容にする。${screen} でこそ伝わる見せ方を選ぶ。依頼に書かれていない事実、実績、数値を作らない。ファイルは変更しない。`,
+  { label: `構成:${name}`, schema: PROPOSAL },
+)))).filter(Boolean)
+if (!proposals.length) throw new Error('構成案を作れなかった')
+if (proposals.length < LENSES.length) log(`${LENSES.length} 案のうち ${proposals.length} 案で比較する`)
+
+phase('絵コンテ')
+const storyboard = await agent(
+  `次の構成案を比べ、最も伝わる案を軸に一つの絵コンテへまとめる。他の案は、軸を強める要素だけを取り入れる。
+依頼:
+${brief}
+
+構成案:
+${JSON.stringify(proposals, null, 1)}
+
+${contract} を読み、${project}/storyboard.json を screen: "${screen}" で書く。最初の 3 秒で何の動画か伝わること、各文言を読み切れる秒数があること、合計が依頼の尺に合うこと、依頼にない事実がないことを確かめる。visual は別々の担当がシーンを実装しても画面がつながるように、始まりと終わりの状態まで具体的に書く。
+node ${skill}/scripts/render.mjs ${project} --validate が通るまで直す。他のファイルは作らない。`,
+  { label: '絵コンテ', schema: STORYBOARD },
+)
+if (!storyboard) throw new Error('絵コンテを作れなかった')
+return storyboard
