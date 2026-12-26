@@ -5,5 +5,5 @@
 3. [チャンネルの形式](../references/channel.md) に従って `channel.json` の案を取得元の外に作り、`render.mjs <案の場所> --validate` で確かめる。合格基準が決まっていなければ `criteria` を空にし、推測で埋めない。
 4. 共通の見た目が既にあり、変更が見た目に及ぶなら、最近の動画の制作場所を複製し、案の `channel.json` を置いて、`<skill>/workflows/build.js` を `targets: ["theme"]` と変更内容の `request` で起動する。過去の動画の制作場所は変えない。
 5. 設定の全項目または変更点と、見た目を変えたなら静止画をユーザーに示し、確認を得る。
-6. 確認後に、`channel.json` と、変えた場合は `theme.css`、`theme.js`、`assets/` の共通の素材を取得元に書く。取得元の指定がなければ `channels/<id>/` とする。過去の動画の記録は変えない。
+6. 確認後に、`channel.json` と、変えた場合は `theme.css`、`assets/` の共通の素材を取得元に書く。過去の動画の記録は変えない。
 7. 設定の場所、未定の項目、次に作る動画の案を返す。新しいチャンネルの共通の見た目は、最初の動画を [Making a Video](making-a-video.md) で作るときに決まる。

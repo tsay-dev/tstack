@@ -52,7 +52,7 @@ const REVIEW = {
 const preview = (id) => `node ${skill}/scripts/render.mjs ${project} --draft --scene ${id}`
 const DUTIES = {
   theme: `動画の全シーンで共有する見た目を担当する。${project} の theme.css と、二つ以上のシーンで使う動きや部品があれば theme.js、assets/ だけを変更する。シーンの HTML と音は別の担当が作る。
-色、書体、文字サイズの段階、余白、共通の背景、動きの速さと緩急を決める。フォントは再配布できるものを assets/ に置き、入手元とライセンスを assets/CREDITS.md に記録する。用意できなければシステムフォントを使い、summary に書く。
+色、書体、文字サイズの段階、余白、共通の背景、動きの速さと緩急を決める。channel.json と theme.css が既にあれば、theme.css はチャンネル共通の見た目なので、依頼で求められない限り変えずに使い、この動画に必要な部品を theme.js に作る。フォントは再配布できるものを assets/ に置き、入手元とライセンスを assets/CREDITS.md に記録する。用意できなければシステムフォントを使い、summary に書く。
 使い方は各ファイル先頭のコメントに短く書く。制作場所の外に複製を作り、そこに絵コンテの ID で仮のシーンを置いて表示を確かめる。既にシーンがあれば、${preview('<id>')} で影響も確かめる。`,
   audio: `動画の音を担当する。audio が null なら何も作らず done を true で返す。それ以外は ${project}/audio.mjs だけを変更する。外部の音源は使わず、BGM と、場面の切り替わりや主要な動きに合う控えめな効果音を計算で作る。単調な持続音だけで済ませず、和音、低音、拍の展開を付ける。
 node ${skill}/scripts/render.mjs ${project} --audio が成功するまで直し、始まりと終わりが 0 に近いことを確かめる。`,

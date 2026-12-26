@@ -51,20 +51,18 @@ export function loadChannel(root) {
   if (!existsSync(path.join(root, "channel.json"))) return null;
   const channel = readJson(root, "channel.json") ?? {};
   const errors = [];
-  for (const key of ["id", "revision", "source", "name", "concept", "audience", "look", "audio"]) {
+  for (const key of ["id", "revision", "name", "concept", "audience", "look", "audio"]) {
     if (!isText(channel[key])) errors.push(`channel.json: ${key} が必要`);
   }
   if (!isTextList(channel.criteria)) errors.push("channel.json: criteria は文字列の配列にする。未定なら空にする");
-  const { screen, ...sizes } = channel.format ?? {};
-  if (!["2d", "3d"].includes(screen)) errors.push("channel.json: format.screen は 2d か 3d にする");
   for (const key of ["width", "height", "fps", "minDuration", "maxDuration"]) {
-    if (!(Number.isFinite(sizes[key]) && sizes[key] > 0)) errors.push(`channel.json: format.${key} は正の数にする`);
+    if (!(Number.isFinite(channel.format?.[key]) && channel.format[key] > 0)) errors.push(`channel.json: format.${key} は正の数にする`);
   }
   const history = path.join(root, "history");
   for (const name of existsSync(history) ? readdirSync(history).filter((file) => file.endsWith(".json")) : []) {
     const video = readJson(root, `history/${name}`);
-    if (!["title", "premise", "structure"].every((key) => isText(video?.[key])) || !isTextList(video.feedback)) {
-      errors.push(`history/${name}: title、premise、structure と、feedback の配列が必要`);
+    if (!["revision", "title", "premise", "structure"].every((key) => isText(video?.[key])) || !isTextList(video.feedback)) {
+      errors.push(`history/${name}: revision、title、premise、structure と、feedback の配列が必要`);
     }
   }
   assertValid(errors);
@@ -73,7 +71,7 @@ export function loadChannel(root) {
 
 function formatErrors({ format }, board) {
   const errors = [];
-  for (const key of ["screen", "width", "height", "fps"]) {
+  for (const key of ["width", "height", "fps"]) {
     if (board[key] !== format[key]) errors.push(`チャンネルの形式と違う: ${key} は ${format[key]}`);
   }
   const { duration } = timeline(board, board.fps);

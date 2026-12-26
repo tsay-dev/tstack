@@ -48,6 +48,9 @@ function prepareWindow({ scene, screen }) {
 
 async function prepareScene() {
   await window.ready;
+  const style = document.createElement("style");
+  style.textContent = "*, *::before, *::after { will-change: auto !important; }";
+  document.head.append(style);
   const animations = document.getAnimations();
   animations.forEach((animation) => animation.pause());
   if (typeof window.seek !== "function" && !animations.length) throw new Error("window.seek も CSS アニメーションもない");

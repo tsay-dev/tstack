@@ -8,7 +8,7 @@
    {"skill": "<skill>", "project": "<project>", "screen": "2d", "request": "<直す内容、確かめた事実>"}
    ```
 
-   2D と 3D を切り替えるなら、元の動画を残すため、先に `storyboard.json` と `assets/` を新しい制作場所に複製し、新しい `screen` で起動する。チャンネルの動画は形式が決まっているため、[Setting up a Channel](setting-up-a-channel.md) で形式を変えるか、単発の動画にするかを先に確かめる。確認後は [Making a Video](making-a-video.md) の手順 6 から進める。
+   2D と 3D を切り替えるなら、元の動画を残すため、先に `storyboard.json`、`theme.css`、`assets/` と、チャンネルの動画なら `channel.json` と `history/` を新しい制作場所に複製し、新しい `screen` で起動する。確認後は [Making a Video](making-a-video.md) の手順 6 から進める。
 4. `<skill>/workflows/build.js` を起動する。`targets` には作り直す対象だけを渡し、`request` に直す内容を書く。秒数や順番を変えたら、つなぎが変わる前後のシーンと `audio` も含める。
 
    ```json
@@ -17,5 +17,5 @@
 
    `targets` にない対象への指摘は、直さずに `unresolved` で返る。直す必要があればユーザーに確かめる。それ以外の結果は [Making a Video](making-a-video.md) の手順 7 に従って扱う。
 5. [Making a Video](making-a-video.md) の手順 8 のコマンドで全体を書き出して検査し、静止画を確かめる。直していない箇所に意図しない変化がないことも確かめる。
-6. チャンネルの動画なら、受けた指示を`channel.json` の `source` が示す取得元で、この動画の記録の `feedback` に加える。
+6. チャンネルの動画なら、受けた指示を取得元で、この動画の記録の `feedback` に加える。
 7. 指摘ごとの対応、動画のパス、検査結果、未確認の点を返す。

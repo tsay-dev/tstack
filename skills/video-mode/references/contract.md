@@ -9,7 +9,7 @@ storyboard.json    尺と内容の唯一の定義
 channel.json       チャンネルの動画の場合だけ。取得元の複製で、制作中は変更しない
 history/           同上
 theme.css          全シーンで共有する色、文字、余白
-theme.js           共有する動きや部品（必要な場合だけ）
+theme.js           この動画で共有する動きや部品（必要な場合だけ）
 scenes/<id>.html   1 シーンにつき 1 ファイル
 audio.mjs          音を作る場合だけ
 vendor/three/      3D の場合だけ。add-three.mjs が用意し、Git には入らない
@@ -45,7 +45,7 @@ out/               書き出し結果。Git には入らない
 
 - `window.scene` に `{id, duration, width, height, fps}` が入っている。秒数を HTML に直接書き写さない。
 - `window.seek = (t) => { ... }` に、開始から `t` 秒の画面を描く処理を書く。同じ `t` には、呼ばれる順番に関係なく同じ画面を返す。前のフレームの状態に依存しない。最後のフレームの `t` は `duration - 1 / fps` なので、数え上げなどはそれより前に終える。
-- CSS アニメーションと Web Animations は、読み込み時に存在するものだけを `t` に合わせて動かす。CSS transition、タイマー、現在時刻、乱数は使わない。書き出し中は時刻が止まり、`Math.random` は毎回同じ列を返す。
+- CSS アニメーションと Web Animations は、読み込み時に存在するものだけを `t` に合わせて動かす。CSS transition、タイマー、現在時刻、乱数は使わない。書き出し中は時刻が止まり、`Math.random` は毎回同じ列を返す。`will-change` は、拡大中の図形がぼやけるため無効になる。
 - 画像の読み込みなど準備が必要なら `window.ready` に Promise を入れる。30 秒以内に終わらない準備と、`console.error` は失敗になる。
 - 場面転換は各シーンの冒頭と末尾の動きで作る。書き出しでは単純につなぐ。
 - 文字は読む間、静止させる。主要な文字は画面端から 5% 以上内側に置く。

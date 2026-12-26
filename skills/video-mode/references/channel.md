@@ -5,8 +5,10 @@
 | ファイル | 内容 | 取得元への書き込み |
 | --- | --- | --- |
 | `channel.json` | コンセプト、形式、合格基準 | ユーザーの承認後 |
-| `theme.css`、`theme.js`、`assets/` | 共通の見た目と部品。色や書体の具体的な値はここで決める | ユーザーの承認後 |
+| `theme.css`、`assets/` | 共通の見た目。色、書体、文字の大きさなどの具体的な値はここで決める | ユーザーの承認後 |
 | `history/<動画の ID>.json` | 過去の動画と、受けた修正の指示 | 完成時と指示を受けた時 |
+
+`theme.js` と画面の 2D、3D は動画ごとに決め、チャンネルには含めない。
 
 動画の ID は制作場所のディレクトリ名とする。同じ ID の記録は更新し、二重に作らない。
 
@@ -18,25 +20,24 @@
 {
   "id": "example",
   "revision": "1",
-  "source": "channels/example",
   "name": "チャンネル名",
   "concept": "何を、どんな切り口で伝えるか",
   "audience": "誰が、どんな場面で見るか",
   "look": "見せ方の方針",
   "audio": "音の方針",
-  "format": {"screen": "2d", "width": 1080, "height": 1920, "fps": 30, "minDuration": 15, "maxDuration": 60},
+  "format": {"width": 1080, "height": 1920, "fps": 30, "minDuration": 15, "maxDuration": 60},
   "criteria": []
 }
 ```
 
-- `source` は取得元の場所。制作場所だけを見て、記録を戻す先が分かるようにする。
+- `id` で取得元のチャンネルを特定する。手元のディレクトリなら `channels/<id>/` とする。
 - `revision` は設定か共通の見た目を変えるたびに変える。どの版で作った動画かを区別する。
 - `criteria` は動画の合格基準を、一項目ずつ確かめられる文で書く。未定なら空にする。
 
 ## history/<動画の ID>.json
 
 ```json
-{"title": "題名", "premise": "何を伝えたか", "structure": "どう見せたか", "feedback": ["受けた修正の指示"]}
+{"revision": "1", "title": "題名", "premise": "何を伝えたか", "structure": "どう見せたか", "feedback": ["受けた修正の指示"]}
 ```
 
-新しい企画では `premise` と `structure` の両方を過去の動画と比べ、題材や文言の差し替えにしない。`feedback` は同じ指摘を繰り返さないために使う。
+`revision` には、制作に使った設定の版を書く。新しい企画では `premise` と `structure` の両方を過去の動画と比べ、題材や文言の差し替えにしない。`feedback` は同じ指摘を繰り返さないために使う。

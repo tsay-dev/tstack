@@ -10,7 +10,7 @@
    ```
 
 5. `render.mjs <project> --validate` が通ることを確かめる。`storyboard.json` を読み、依頼と確かめた事実に照らす。シーンごとの秒数、画面、文言と、画面を選んだ理由、置いた仮定、チャンネルの過去の動画との違いをユーザーに示し、確認を得る。構成案や絵コンテだけの依頼なら、ここで終了する。
-6. 3D なら `node <skill>/scripts/add-three.mjs <project>` を実行する。`<skill>/workflows/build.js` を起動し、`screen` と `scenes` には `storyboard.json` の値を並び順どおりに渡す。チャンネルの `theme.css` を複製してあれば、共通の見た目を作り直さないよう、`theme` を除いた対象を `targets` に渡す。
+6. 3D なら `node <skill>/scripts/add-three.mjs <project>` を実行する。`<skill>/workflows/build.js` を起動し、`screen` と `scenes` には `storyboard.json` の値を並び順どおりに渡す。
 
    ```json
    {"skill": "<skill>", "project": "<project>", "screen": "2d", "scenes": ["intro", "demo"]}
@@ -23,5 +23,5 @@
    node <skill>/scripts/render.mjs <project> && node <skill>/scripts/check.mjs <project>
    ```
 
-9. チャンネルの動画なら、取得元の `history/` にこの動画を記録する。取得元に `theme.css` がなければ、共通の見た目として保存してよいかを視聴の依頼と一緒に尋ね、認められたら `theme.css`、`theme.js`、`assets/` の共通の素材を複製する。
+9. チャンネルの動画なら、取得元の `history/` にこの動画を記録する。取得元に `theme.css` がなければ、共通の見た目として保存してよいかを視聴の依頼と一緒に尋ね、認められたら `theme.css`、`assets/` の共通の素材を複製する。
 10. 動画のパス、尺、解像度、検査結果、使った事実の出典、未確認の点を返す。

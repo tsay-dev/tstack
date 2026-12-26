@@ -259,6 +259,16 @@ class RenderTests(unittest.TestCase):
         rendered = self.node("render.mjs", "--scene", "a")
         self.assertEqual(rendered.returncode, 0, rendered.stderr)
 
+    def test_disables_will_change_that_blurs_zoomed_shapes(self):
+        # ぼやけは大きく複雑な画面でだけ起き、小さな例では再現しないため、原因の指定が無効なことを確かめる。
+        self.write(
+            "document.body.style.willChange = 'transform';"
+            "window.seek = () => { const value = getComputedStyle(document.body).willChange;"
+            " if (value !== 'auto') throw new Error(`will-change: ${value}`); };"
+        )
+        rendered = self.node("render.mjs", "--draft", "--scene", "a")
+        self.assertEqual(rendered.returncode, 0, rendered.stderr)
+
     def test_rejects_scenes_that_break_the_contract(self):
         cases = {
             "に戻すと画面が変わる": "window.n = (window.n ?? 0) + 9; document.querySelector('h1').style.marginLeft = `${window.n % 90}px`",
@@ -330,19 +340,18 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(rendered.returncode, 0, rendered.stderr)
 
     def test_validates_the_channel_with_and_without_a_storyboard(self):
-        texts = {key: "x" for key in ("id", "revision", "source", "name", "concept", "audience", "look", "audio")}
-        size = {"screen": "2d", "width": 320, "height": 180, "fps": 10, "minDuration": 2, "maxDuration": 2}
+        texts = {key: "x" for key in ("id", "revision", "name", "concept", "audience", "look", "audio")}
+        size = {"width": 320, "height": 180, "fps": 10, "minDuration": 2, "maxDuration": 2}
         channel = texts | {"criteria": [], "format": size}
-        video = {"title": "t", "premise": "p", "structure": "s", "feedback": []}
+        video = {"revision": "1", "title": "t", "premise": "p", "structure": "s", "feedback": []}
         broken = {
             "concept": (channel | {"concept": ""}, video),
             "criteria": (channel | {"criteria": None}, video),
             "format.fps": (channel | {"format": size | {"fps": None}}, video),
-            "source": (None, video),
+            "revision": (None, video),
             "history/v.json": (channel, video | {"structure": ""}),
         }
         mismatched = {
-            "screen は 3d": channel | {"format": size | {"screen": "3d"}},
             "height は 320": channel | {"format": size | {"height": 320}},
             "チャンネルの尺": channel | {"format": size | {"minDuration": 1, "maxDuration": 1.9}},
         }
