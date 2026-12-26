@@ -39,4 +39,4 @@ disable-model-invocation: true
 
 - [Setting up a Channel](playbooks/setting-up-a-channel.md) — 同じコンセプトで動画を続けて出すための設定を作成・変更する。
 - [Making a Video](playbooks/making-a-video.md) — 新しい動画を企画から書き出しまで作る。構成案や絵コンテだけの依頼にも使う。
-- [Revising a Video](playbooks/revising-a-video.md) — 作った動画の文言、秒数、見た目、音、構成を直す。
+- [Revising a Video](playbooks/revising-a-video.md) — 作った動画の文言、秒数、見た目、音、構成を直す。既存動画への言語追加や字幕だけの変更も扱う。
