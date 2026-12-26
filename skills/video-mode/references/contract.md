@@ -6,6 +6,8 @@
 
 ```text
 storyboard.json    尺と内容の唯一の定義
+channel.json       チャンネルの動画の場合だけ。取得元の複製で、制作中は変更しない
+history.json       同上
 theme.css          全シーンで共有する色、文字、余白
 theme.js           共有する動きや部品（必要な場合だけ）
 scenes/<id>.html   1 シーンにつき 1 ファイル

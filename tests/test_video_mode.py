@@ -320,6 +320,30 @@ class RenderTests(unittest.TestCase):
         rendered = self.node("render.mjs", "--draft")
         self.assertEqual(rendered.returncode, 0, rendered.stderr)
 
+    def test_validates_the_channel_snapshot(self):
+        channel = {
+            "id": "c", "revision": "1", "name": "n", "concept": "c", "audience": "a", "look": "l", "audio": "a", "criteria": [],
+            "format": {"width": 320, "height": 180, "fps": 10, "minDuration": 2, "maxDuration": 2},
+        }
+        video = {"id": "v", "title": "t", "premise": "p", "structure": "s", "feedback": []}
+        valid = {"channel.json": channel, "history.json": [video]}
+        cases = [
+            (valid, None),
+            ({"channel.json": channel | {"concept": ""}}, "concept"),
+            ({"channel.json": channel | {"criteria": None}}, "criteria"),
+            ({"channel.json": channel | {"format": {}}}, "format"),
+            ({"channel.json": channel | {"format": channel["format"] | {"height": 320}}}, "チャンネルの形式"),
+            ({"channel.json": channel | {"format": channel["format"] | {"maxDuration": 1.9, "minDuration": 1}}}, "チャンネルの尺"),
+            ({"history.json": [video | {"structure": ""}]}, "history.json"),
+        ]
+        for files, message in cases:
+            with self.subTest(message=message):
+                for name, value in (valid | files).items():
+                    (self.project / name).write_text(json.dumps(value), encoding="utf-8")
+                done = self.node("render.mjs", "--validate")
+                self.assertEqual(done.returncode, 1 if message else 0, done.stderr)
+                self.assertIn(message or "", done.stderr)
+
     def test_rejects_invalid_storyboard(self):
         for scene, message in {"../a": "不正なシーン ID", "audio": "使えない名前", "a": "重複"}.items():
             with self.subTest(scene=scene):

@@ -10,6 +10,7 @@ export const meta = {
 const { skill, project, screen, brief, request } = args
 if (!['2d', '3d'].includes(screen)) throw new Error('screen に 2d か 3d を渡す')
 const contract = `${skill}/references/contract.md と ${skill}/references/screen-${screen}.md`
+const channel = `${project} に channel.json と history.json があれば、${skill}/references/channel.md に従って読み、コンセプト、形式、合格基準に合わせる。過去の動画とは、伝える内容と見せ方の両方を変え、受けた指摘を繰り返さない。`
 const PROPOSAL = {
   type: 'object',
   required: ['concept', 'style', 'audio', 'scenes', 'risk'],
@@ -62,7 +63,7 @@ if (request) {
 依頼:
 ${request}
 
-${contract} を読み、screen を "${screen}" にする。各文言を読み切れる秒数があること、シーンのつなぎが保たれること、確かめていない事実を足していないことを確かめる。
+${contract} を読み、screen を "${screen}" にする。各文言を読み切れる秒数があること、シーンのつなぎが保たれること、確かめていない事実を足していないことを確かめる。${channel}
 ${validate}`,
     { label: '絵コンテの修正', schema: STORYBOARD },
   ))
@@ -74,7 +75,7 @@ const proposals = (await parallel(LENSES.map(([name, lens]) => () => agent(
 依頼:
 ${brief}
 
-${contract} を読み、${screen} の画面と、計算で作る音だけで実現できる内容にする。${screen} でこそ伝わる見せ方を選ぶ。依頼に書かれていない事実、実績、数値を作らない。ファイルは変更しない。`,
+${contract} を読み、${screen} の画面と、計算で作る音だけで実現できる内容にする。${screen} でこそ伝わる見せ方を選ぶ。依頼に書かれていない事実、実績、数値を作らない。${channel} ファイルは変更しない。`,
   { label: `構成:${name}`, schema: PROPOSAL },
 )))).filter(Boolean)
 if (!proposals.length) throw new Error('構成案を作れなかった')
@@ -89,7 +90,7 @@ ${brief}
 構成案:
 ${JSON.stringify(proposals, null, 1)}
 
-${contract} を読み、${project}/storyboard.json を screen: "${screen}" で書く。最初の 3 秒で何の動画か伝わること、各文言を読み切れる秒数があること、合計が依頼の尺に合うこと、依頼にない事実がないことを確かめる。visual は別々の担当がシーンを実装しても画面がつながるように、始まりと終わりの状態まで具体的に書く。
+${contract} を読み、${project}/storyboard.json を screen: "${screen}" で書く。最初の 3 秒で何の動画か伝わること、各文言を読み切れる秒数があること、合計が依頼の尺に合うこと、依頼にない事実がないことを確かめる。${channel} 過去の動画があれば、違いを reason に書く。visual は別々の担当がシーンを実装しても画面がつながるように、始まりと終わりの状態まで具体的に書く。
 ${validate}`,
   { label: '絵コンテ', schema: STORYBOARD },
 ))

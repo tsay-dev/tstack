@@ -26,6 +26,7 @@ disable-model-invocation: true
 ## 道具
 
 - [制作の契約](references/contract.md) — 制作場所の構成、`storyboard.json`、シーンと音の作り方、コマンド。
+- [チャンネル](references/channel.md) — 続けて出す動画が共有する設定と記録。単発の動画では使わない。
 - [2D の画面](references/screen-2d.md) と [3D の画面](references/screen-3d.md) — 選んだ画面の作り方。
 - `workflows/plan.js` と `workflows/build.js` — 企画と制作を複数の担当で進める。途中でユーザーの確認を待てないため、二つに分けて間に確認を置く。video-mode の起動は、この二つの Workflow を使う指示を含む。Workflow を使えない環境では、契約に従って同じ順序で直接進める。
 
@@ -35,5 +36,6 @@ disable-model-invocation: true
 
 ## Playbooks
 
+- [Setting up a Channel](playbooks/setting-up-a-channel.md) — 同じコンセプトで動画を続けて出すための設定を作成・変更する。
 - [Making a Video](playbooks/making-a-video.md) — 新しい動画を企画から書き出しまで作る。構成案や絵コンテだけの依頼にも使う。
 - [Revising a Video](playbooks/revising-a-video.md) — 作った動画の文言、秒数、見た目、音、構成を直す。

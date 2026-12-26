@@ -17,7 +17,7 @@ const targets = args.targets ?? ALL
 const unknown = targets.filter((target) => !ALL.includes(target))
 if (unknown.length) throw new Error(`targets が不正: ${unknown.join(', ')}`)
 
-const base = `先に ${skill}/references/contract.md、${skill}/references/screen-${screen}.md、${project}/storyboard.json を読む。storyboard.json は確認済みなので変更しない。コミット、公開、外部への送信はしない。確認用の一時ファイルは ${project} の外に置く。`
+const base = `先に ${skill}/references/contract.md、${skill}/references/screen-${screen}.md、${project}/storyboard.json を読む。storyboard.json は確認済みなので変更しない。コミット、公開、外部への送信はしない。${project}/channel.json があれば、${skill}/references/channel.md に従って読み、見た目と音の決まりに合わせる。確認用の一時ファイルは ${project} の外に置く。`
 const change = request ? `
 今回の依頼: ${request}
 担当ファイルが既にあれば、依頼に必要な箇所だけを直し、ほかは変えない。` : ''
@@ -93,7 +93,7 @@ for (let round = 0; ; round++) {
   const review = await agent(
     `完成前の動画を、制作に関わっていない立場で確認する。${base} 制作物は変更しない。
 node ${skill}/scripts/render.mjs ${project} --draft && node ${skill}/scripts/check.mjs ${project} --draft を実行する。
-${project}/out/stills/ の静止画を全て開き、文字切れ、重なり、誤字、絵コンテの文言や内容との違い、読む時間の不足、シーン間の見た目の不一致を調べる。場面転換は、前のシーンの終わりと次のシーンの始まりの静止画を必要に応じて抜き出して比べる。${request ? `\n次の依頼が反映されたかも確かめ、足りなければ該当する箇所を issues に書く: ${request}` : ''}
+${project}/out/stills/ の静止画を全て開き、文字切れ、重なり、誤字、絵コンテの文言や内容との違い、読む時間の不足、シーン間の見た目の不一致を調べる。channel.json の criteria があれば、一項目ずつ満たすかを確かめ、満たさない項目を issues に書く。場面転換は、前のシーンの終わりと次のシーンの始まりの静止画を必要に応じて抜き出して比べる。${request ? `\n次の依頼が反映されたかも確かめ、足りなければ該当する箇所を issues に書く: ${request}` : ''}
 視聴者が気づく問題か、絵コンテとの明確な違いだけを issues に書き、好みの提案は summary に分ける。書き出しに失敗したら rendered を false にし、原因の箇所を issues に書く。`,
     { label: `レビュー ${round + 1}`, schema: REVIEW },
   )
