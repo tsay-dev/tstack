@@ -35,43 +35,57 @@ export function inputsHash(root) {
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 const isTextList = (value) => Array.isArray(value) && value.every(isText);
 
-function readOptional(root, name) {
-  const file = path.join(root, name);
-  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+function readJson(root, name) {
+  try {
+    return JSON.parse(readFileSync(path.join(root, name), "utf8"));
+  } catch (error) {
+    throw new Error(`${name}: ${error.code === "ENOENT" ? "ファイルがない" : error.message}`);
+  }
 }
 
-function channelErrors(root, board) {
-  const channel = readOptional(root, "channel.json");
-  const history = readOptional(root, "history.json");
+function assertValid(errors) {
+  if (errors.length) throw new Error(errors.join("\n"));
+}
+
+export function loadChannel(root) {
+  if (!existsSync(path.join(root, "channel.json"))) return null;
+  const channel = readJson(root, "channel.json") ?? {};
   const errors = [];
-  if (channel) {
-    for (const key of ["id", "revision", "name", "concept", "audience", "look", "audio"]) {
-      if (!isText(channel[key])) errors.push(`channel.json: ${key} が必要`);
-    }
-    if (!isTextList(channel.criteria)) errors.push("channel.json: criteria は文字列の配列にする。未定なら空にする");
-    const { width, height, fps, minDuration, maxDuration } = channel.format ?? {};
-    if (![width, height, fps, minDuration, maxDuration].every((value) => Number.isFinite(value) && value > 0)) {
-      errors.push("channel.json: format に width、height、fps、minDuration、maxDuration が必要");
-    } else {
-      if (board.width !== width || board.height !== height || board.fps !== fps) {
-        errors.push(`チャンネルの形式は ${width}x${height}、${fps} fps`);
-      }
-      const { duration } = timeline(board, fps);
-      if (duration < minDuration || duration > maxDuration) {
-        errors.push(`合計 ${duration.toFixed(2)} 秒が、チャンネルの尺 ${minDuration}〜${maxDuration} 秒に合わない`);
-      }
+  for (const key of ["id", "revision", "source", "name", "concept", "audience", "look", "audio"]) {
+    if (!isText(channel[key])) errors.push(`channel.json: ${key} が必要`);
+  }
+  if (!isTextList(channel.criteria)) errors.push("channel.json: criteria は文字列の配列にする。未定なら空にする");
+  const { screen, ...sizes } = channel.format ?? {};
+  if (!["2d", "3d"].includes(screen)) errors.push("channel.json: format.screen は 2d か 3d にする");
+  for (const key of ["width", "height", "fps", "minDuration", "maxDuration"]) {
+    if (!(Number.isFinite(sizes[key]) && sizes[key] > 0)) errors.push(`channel.json: format.${key} は正の数にする`);
+  }
+  const history = path.join(root, "history");
+  for (const name of existsSync(history) ? readdirSync(history).filter((file) => file.endsWith(".json")) : []) {
+    const video = readJson(root, `history/${name}`);
+    if (!["title", "premise", "structure"].every((key) => isText(video?.[key])) || !isTextList(video.feedback)) {
+      errors.push(`history/${name}: title、premise、structure と、feedback の配列が必要`);
     }
   }
-  const isRecord = (video) => ["id", "title", "premise", "structure"].every((key) => isText(video?.[key])) && isTextList(video.feedback);
-  if (history && !(Array.isArray(history) && history.every(isRecord))) {
-    errors.push("history.json: 各動画に id、title、premise、structure と、feedback の配列が必要");
+  assertValid(errors);
+  return channel;
+}
+
+function formatErrors({ format }, board) {
+  const errors = [];
+  for (const key of ["screen", "width", "height", "fps"]) {
+    if (board[key] !== format[key]) errors.push(`チャンネルの形式と違う: ${key} は ${format[key]}`);
+  }
+  const { duration } = timeline(board, board.fps);
+  if (duration < format.minDuration || duration > format.maxDuration) {
+    errors.push(`合計 ${duration.toFixed(2)} 秒が、チャンネルの尺 ${format.minDuration}〜${format.maxDuration} 秒に合わない`);
   }
   return errors;
 }
 
 export function loadProject(directory) {
   const root = realpathSync(directory);
-  const board = JSON.parse(readFileSync(path.join(root, "storyboard.json"), "utf8"));
+  const board = readJson(root, "storyboard.json");
   const errors = [];
   for (const key of ["width", "height"]) {
     if (!Number.isInteger(board[key]) || board[key] <= 0 || board[key] % 4) errors.push(`${key} は 4 の倍数の正の整数にする`);
@@ -89,8 +103,9 @@ export function loadProject(directory) {
     if (!Number.isFinite(scene.duration) || scene.duration <= 0) errors.push(`${scene.id}: duration は正の秒数にする`);
     if (!Array.isArray(scene.text) || scene.text.some((text) => typeof text !== "string") || typeof scene.visual !== "string") errors.push(`${scene.id}: 文字列の配列 text と visual が必要`);
   }
-  if (!errors.length) errors.push(...channelErrors(root, board));
-  if (errors.length) throw new Error(errors.join("\n"));
+  assertValid(errors);
+  const channel = loadChannel(root);
+  if (channel) assertValid(formatErrors(channel, board));
   return { root, board };
 }
 
@@ -143,6 +158,5 @@ export function parseArgs(argv, flags) {
     } else options[name] = true;
   }
   if (!project) throw new Error("制作場所を指定する");
-  if (!existsSync(path.join(project, "storyboard.json"))) throw new Error(`storyboard.json がない: ${project}`);
   return { project, options };
 }

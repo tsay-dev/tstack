@@ -9,8 +9,9 @@ export const meta = {
 
 const { skill, project, screen, brief, request } = args
 if (!['2d', '3d'].includes(screen)) throw new Error('screen に 2d か 3d を渡す')
+if (!brief && !request) throw new Error('brief か request を渡す')
 const contract = `${skill}/references/contract.md と ${skill}/references/screen-${screen}.md`
-const channel = `${project} に channel.json と history.json があれば、${skill}/references/channel.md に従って読み、コンセプト、形式、合格基準に合わせる。過去の動画とは、伝える内容と見せ方の両方を変え、受けた指摘を繰り返さない。`
+const channel = `${project} に channel.json と history/ があれば、${skill}/references/channel.md に従って読み、コンセプト、形式、合格基準に合わせる。過去の動画とは、伝える内容と見せ方の両方を変え、受けた指摘を繰り返さない。`
 const PROPOSAL = {
   type: 'object',
   required: ['concept', 'style', 'audio', 'scenes', 'risk'],

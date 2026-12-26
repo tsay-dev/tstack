@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
-  inputsHash, loadPlaywright, loadProject, loudness, LUFS_TOLERANCE, outputSettings, parseArgs, run, TARGET_LUFS, timeline,
+  inputsHash, loadChannel, loadPlaywright, loadProject, loudness, LUFS_TOLERANCE, outputSettings, parseArgs, run, TARGET_LUFS, timeline,
 } from "./project.mjs";
 
 const TYPES = {
@@ -30,7 +30,7 @@ function prepareWindow({ scene, screen }) {
     return state / 2147483647;
   };
   window.Date = new Proxy(Date, {
-    construct: (RealDate, values) => new RealDate(...(values.length ? values : [0])),
+    construct: (RealDate, values, target) => Reflect.construct(RealDate, values.length ? values : [0], target),
     apply: (RealDate) => new RealDate(0).toString(),
     get: (RealDate, key) => (key === "now" ? () => 0 : RealDate[key]),
   });
@@ -286,6 +286,12 @@ async function main() {
   const { project: directory, options } = parseArgs(process.argv.slice(2), {
     draft: "flag", validate: "flag", audio: "flag", scene: "value",
   });
+  if (options.validate && !existsSync(path.join(directory, "storyboard.json"))) {
+    const channel = loadChannel(directory);
+    if (!channel) throw new Error(`storyboard.json も channel.json もない: ${directory}`);
+    console.log(`OK チャンネル ${channel.id}（${channel.revision}）`);
+    return;
+  }
   const project = loadProject(directory);
   const { root, board } = project;
   if (options.validate) {

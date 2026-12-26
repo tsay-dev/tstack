@@ -18,9 +18,8 @@ const unknown = targets.filter((target) => !ALL.includes(target))
 if (unknown.length) throw new Error(`targets が不正: ${unknown.join(', ')}`)
 
 const base = `先に ${skill}/references/contract.md、${skill}/references/screen-${screen}.md、${project}/storyboard.json を読む。storyboard.json は確認済みなので変更しない。コミット、公開、外部への送信はしない。${project}/channel.json があれば、${skill}/references/channel.md に従って読み、見た目と音の決まりに合わせる。確認用の一時ファイルは ${project} の外に置く。`
-const change = request ? `
-今回の依頼: ${request}
-担当ファイルが既にあれば、依頼に必要な箇所だけを直し、ほかは変えない。` : ''
+const change = `
+担当ファイルが既にあれば、${request ? '依頼' : '絵コンテや指摘'}に必要な箇所だけを直し、ほかは変えない。${request ? `\n今回の依頼: ${request}` : ''}`
 const RESULT = {
   type: 'object',
   required: ['done', 'summary'],

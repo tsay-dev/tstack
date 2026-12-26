@@ -132,6 +132,15 @@ class WorkflowTests(unittest.TestCase):
         unrendered = self.run_workflow("build.js", {"レビュー": [self.review(rendered=False)]})
         self.assertIn("blocked", unrendered["result"])
 
+    def test_existing_files_are_kept_even_without_a_request(self):
+        run = self.run_workflow("build.js", {"レビュー": [self.review()]}, targets=["theme"])
+        self.assertIn("ほかは変えない", run["calls"][0]["prompt"])
+
+    def test_plan_requires_a_brief_or_a_request(self):
+        run = self.run_workflow("plan.js", {}, brief=None)
+        self.assertEqual(run["labels"], [])
+        self.assertIn("brief", run["error"])
+
     def test_plan_revises_the_existing_storyboard(self):
         board = {"validated": True, "scenes": ["a"], "reason": "", "assumptions": []}
         run = self.run_workflow("plan.js", {"絵コンテの修正": [board]}, screen="3d", request="3D にする")
@@ -320,29 +329,43 @@ class RenderTests(unittest.TestCase):
         rendered = self.node("render.mjs", "--draft")
         self.assertEqual(rendered.returncode, 0, rendered.stderr)
 
-    def test_validates_the_channel_snapshot(self):
-        channel = {
-            "id": "c", "revision": "1", "name": "n", "concept": "c", "audience": "a", "look": "l", "audio": "a", "criteria": [],
-            "format": {"width": 320, "height": 180, "fps": 10, "minDuration": 2, "maxDuration": 2},
+    def test_validates_the_channel_with_and_without_a_storyboard(self):
+        texts = {key: "x" for key in ("id", "revision", "source", "name", "concept", "audience", "look", "audio")}
+        size = {"screen": "2d", "width": 320, "height": 180, "fps": 10, "minDuration": 2, "maxDuration": 2}
+        channel = texts | {"criteria": [], "format": size}
+        video = {"title": "t", "premise": "p", "structure": "s", "feedback": []}
+        broken = {
+            "concept": (channel | {"concept": ""}, video),
+            "criteria": (channel | {"criteria": None}, video),
+            "format.fps": (channel | {"format": size | {"fps": None}}, video),
+            "source": (None, video),
+            "history/v.json": (channel, video | {"structure": ""}),
         }
-        video = {"id": "v", "title": "t", "premise": "p", "structure": "s", "feedback": []}
-        valid = {"channel.json": channel, "history.json": [video]}
-        cases = [
-            (valid, None),
-            ({"channel.json": channel | {"concept": ""}}, "concept"),
-            ({"channel.json": channel | {"criteria": None}}, "criteria"),
-            ({"channel.json": channel | {"format": {}}}, "format"),
-            ({"channel.json": channel | {"format": channel["format"] | {"height": 320}}}, "チャンネルの形式"),
-            ({"channel.json": channel | {"format": channel["format"] | {"maxDuration": 1.9, "minDuration": 1}}}, "チャンネルの尺"),
-            ({"history.json": [video | {"structure": ""}]}, "history.json"),
-        ]
-        for files, message in cases:
+        mismatched = {
+            "screen は 3d": channel | {"format": size | {"screen": "3d"}},
+            "height は 320": channel | {"format": size | {"height": 320}},
+            "チャンネルの尺": channel | {"format": size | {"minDuration": 1, "maxDuration": 1.9}},
+        }
+
+        def validate(settings, record):
+            (self.project / "history").mkdir(exist_ok=True)
+            (self.project / "history/v.json").write_text(json.dumps(record), encoding="utf-8")
+            (self.project / "channel.json").write_text(json.dumps(settings), encoding="utf-8")
+            done = self.node("render.mjs", "--validate")
+            self.assertEqual(done.returncode, 1 if done.stderr else 0)
+            return done.stderr
+
+        self.assertEqual(validate(channel, video), "")
+        for message, settings in mismatched.items():
             with self.subTest(message=message):
-                for name, value in (valid | files).items():
-                    (self.project / name).write_text(json.dumps(value), encoding="utf-8")
-                done = self.node("render.mjs", "--validate")
-                self.assertEqual(done.returncode, 1 if message else 0, done.stderr)
-                self.assertIn(message or "", done.stderr)
+                self.assertIn(message, validate(settings, video))
+        for exists in (True, False):
+            if not exists:
+                (self.project / "storyboard.json").unlink()
+                self.assertEqual(validate(channel, video), "")
+            for message, files in broken.items():
+                with self.subTest(message=message, storyboard=exists):
+                    self.assertIn(message, validate(*files))
 
     def test_rejects_invalid_storyboard(self):
         for scene, message in {"../a": "不正なシーン ID", "audio": "使えない名前", "a": "重複"}.items():
